@@ -3,6 +3,16 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.41.0 · 02/12/2026
+### Tính năng
+- Content đợi duyệt hiện footer công ty mà hệ thống sẽ gắn cuối bài khi đăng (cần backend 1.38.0)
+  - Ngay dưới ô nội dung của mỗi bài có khung "Hệ thống tự thêm cuối bài khi đăng", với đúng các dòng sẽ được gắn:
+    - Bài tiếng Việt / tiếng Anh trên kênh của công ty (Blogger, Minds, Tumblr…): khối liên hệ.
+    - X, Bluesky, Threads, Mastodon, Pixelfed: dòng `🌐 https://vpsttt.com`.
+  - Diễn đàn, cộng đồng, trang lập trình viên, Product Hunt, và bài đã gần hết giới hạn ký tự: không có khung này, vì
+    khi đăng cũng không gắn.
+  - Footer không nằm trong ô nội dung, nên sửa bài không đụng tới nó và kết quả AI duyệt cuối không đổi.
+
 ## 1.40.0 · 23/11/2026
 ### Tính năng: khối "Kết nối chat" trong Cài đặt (cần backend 1.37.0)
 - Chỉ ADMIN thấy. Có các ô:

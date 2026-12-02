@@ -390,6 +390,11 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
           </> : <>
             <div><Label htmlFor={`title-${variant.id}`}>Tiêu đề</Label><Input id={`title-${variant.id}`} value={edit?.title ?? variant.title ?? ""} readOnly={!isEditing} disabled={busy} onChange={(event) => change(variant, { title: event.target.value })} /></div>
             <div><Label htmlFor={`body-${variant.id}`}>Nội dung · {variant.platform}</Label><Textarea id={`body-${variant.id}`} className="min-h-64" value={edit?.body ?? variant.body} readOnly={!isEditing} disabled={busy} onChange={(event) => change(variant, { body: event.target.value })} /></div>
+            {/* The company footer is printed last when the post goes out; it is shown here, never part of the editable text. */}
+            {variant.footer && <div className="rounded-xl border border-dashed border-border bg-slate-50 px-3.5 py-3 text-sm">
+              <p className="text-xs font-semibold text-slate-600">Hệ thống tự thêm cuối bài khi đăng</p>
+              <p className="mt-1.5 whitespace-pre-wrap break-words leading-6 text-slate-700">{variant.footer}</p>
+            </div>}
             <VariantImagePanel variant={variant} editable={editable && (perPost ? readyToApprove(variant) : !generating && ["GENERATED", "APPROVED"].includes(variant.status))} />
             {!!variant.hashtags?.length && <p className="break-words text-sm text-muted">{variant.hashtags.map((tag) => `#${tag.replace(/^#/, "")}`).join(" ")}</p>}
             {variant.cta && <p className="text-sm text-muted">{variant.cta}</p>}
