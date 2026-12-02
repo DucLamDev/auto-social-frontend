@@ -60,7 +60,9 @@ export interface AiRoles { reviewer: AiRole; approver: AiRole; reviser?: AiRole;
 export interface ContentVariant { id: string; contentId: string; platform: string; platformSlug: string; title?: string | null; body: string; summary?: string | null; hashtags?: string[]; cta?: string | null; status: Status; recommended?: boolean; reason?: string | null; updatedAt?: string; image?: VariantImagePlan | null; aiRevision?: VariantAiRevision | null;
   aiApproval?: AiApproval | null;
   /** True when `aiApproval` was given for the current text; false once the post changed after it. */
-  aiApprovalCurrent?: boolean; }
+  aiApprovalCurrent?: boolean;
+  /** Company footer the system prints last when the post is published (backend 1.38.0+); null or absent when it gets none. */
+  footer?: string | null; }
 export interface MediaAsset { id: string; contentId?: string | null; variantId?: string | null; type: "IMAGE" | "VIDEO" | "DOCUMENT"; storageKey: string; publicUrl?: string | null; mimeType: string; sizeBytes: number; altText?: string | null; generated?: boolean; createdAt: string; }
 /** Why the last AI run failed (backend 1.23.2): cause, the platform being written, the AI provider. */
 export interface AutomationErrorDetail { code: string; message: string; platform?: string; platformName?: string; provider?: string; at?: string }

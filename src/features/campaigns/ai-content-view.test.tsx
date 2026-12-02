@@ -55,6 +55,22 @@ describe("AI content waiting for review", () => {
     mocks.preview.mockReset().mockResolvedValue({ title: "Original title", body: "Original body #vps", format: "markdown", tags: ["vps"], group: "DEVELOPER", engine: "devto", maxChars: null, length: 18, overLimit: false });
   });
 
+  it("shows under the text the company footer the system adds when the post goes out, and nothing where there is none", () => {
+    mocks.ids = ["variant-1", "variant-3"];
+    mocks.extra = [{ id: "variant-3", platform: "Tumblr", platformSlug: "tumblr", title: "T", body: "Tumblr body", status: "GENERATED", recommended: true, reason: "",
+      footer: "🏢 CÔNG TY CỔ PHẦN TẬP ĐOÀN VPSTTT\n☎ Hotline: 0328.812.674" }];
+    render(<AiContentView />);
+    fireEvent.click(screen.getByRole("button", { name: "Review & duyệt" }));
+    openAll();
+    const tumblr = screen.getByRole("article", { name: "Tumblr" });
+    expect(within(tumblr).getByText("Hệ thống tự thêm cuối bài khi đăng")).toBeInTheDocument();
+    expect(within(tumblr).getByText(/☎ Hotline: 0328\.812\.674/)).toBeInTheDocument();
+    // Shown, never part of the editable text.
+    expect(within(tumblr).getByLabelText("Nội dung · Tumblr")).toHaveValue("Tumblr body");
+    // A developer site (DEV) gets no company footer.
+    expect(within(screen.getByRole("article", { name: "DEV" })).queryByText("Hệ thống tự thêm cuối bài khi đăng")).not.toBeInTheDocument();
+  });
+
   it("shows old campaign variants without offering duplicate approval or editing a referenced post", () => {
     mocks.mode = "EXISTING_CAMPAIGN";
     mocks.state = "APPROVED";
