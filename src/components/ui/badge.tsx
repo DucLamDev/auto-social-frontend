@@ -22,5 +22,5 @@ styles.CHROME_BOUND = styles.WAITING_EXTENSION!;
 labels.CHROME_BOUND = "Đã gán Chrome";
 
 export function Badge({ value, className, dot = true }: { value: Status | string; className?: string; dot?: boolean }) {
-  return <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset", styles[value] ?? "bg-slate-100 text-slate-600 ring-slate-500/10", className)}>{dot && <span className="size-1.5 rounded-full bg-current opacity-70" />}{labels[value] ?? value.replaceAll("_", " ")}</span>;
+  return <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset max-sm:text-xs max-sm:font-semibold", styles[value] ?? "bg-slate-100 text-slate-600 ring-slate-500/10", className)}>{dot && <span className="size-1.5 rounded-full bg-current opacity-70" />}{labels[value] ?? value.replaceAll("_", " ")}</span>;
 }

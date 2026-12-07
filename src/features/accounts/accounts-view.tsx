@@ -1,6 +1,6 @@
 "use client";
 
-import { CopyX, ExternalLink, Puzzle, KeyRound, Link2, LockKeyhole, LogIn, MonitorPlay, Plus, PlugZap, RefreshCw, Settings2, ShieldCheck, ShieldOff, Sparkles, TestTube2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, CopyX, ExternalLink, Puzzle, KeyRound, Link2, LockKeyhole, LogIn, MonitorPlay, Plus, PlugZap, RefreshCw, Settings2, ShieldCheck, ShieldOff, Sparkles, TestTube2, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { Table, TableWrap, Td, Th } from "@/components/ui/table";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useCurrentUser } from "@/hooks/use-auth";
+import { useIsPhone } from "@/hooks/use-media-query";
 import { useAccounts, useExtensionLoginChecks, useInvalidate, useOAuthProviders, usePlatforms, useResourceMutation } from "@/hooks/use-resources";
 import { cn, fromNow } from "@/lib/utils";
 import { ApiError } from "@/services/api/errors";
@@ -43,9 +44,9 @@ import { extensionConnectionHelp } from "./extension-connection-help";
 interface CredentialTarget { platform: Pick<Platform, "id" | "slug" | "name"> & Partial<Pick<Platform, "connectorKey" | "mode" | "defaultSettings">>; account?: PlatformAccount }
 
 const DESTINATION_PAGE_SIZE = 8;
-const TABS: Array<{ value: AccountChannel; label: string; hint: string }> = [
-  { value: "extension", label: "Đăng bằng tiện ích Chrome", hint: "Social đăng qua Chrome đã đăng nhập: nhập file, thêm từng social, kiểm tra đăng nhập." },
-  { value: "api", label: "Đăng qua API", hint: "Social đăng qua API, OAuth hoặc bàn giao thủ công: kết nối bằng key / đăng nhập một lần." },
+const TABS: Array<{ value: AccountChannel; label: string; short: string; hint: string }> = [
+  { value: "extension", label: "Đăng bằng tiện ích Chrome", short: "Qua Chrome", hint: "Social đăng qua Chrome đã đăng nhập: nhập file, thêm từng social, kiểm tra đăng nhập." },
+  { value: "api", label: "Đăng qua API", short: "Qua API", hint: "Social đăng qua API, OAuth hoặc bàn giao thủ công: kết nối bằng key / đăng nhập một lần." },
 ];
 const CONNECTION_FILTERS: Array<{ value: ConnectionState; label: string; short: string; dot: string }> = [
   { value: "connected", label: "Đã kết nối · có thể đăng", short: "Đã kết nối", dot: "bg-emerald-500" },
@@ -178,6 +179,9 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
   const [browserPage, setBrowserPage] = useState(1);
   const [manualPage, setManualPage] = useState(1);
   const [helpAccount, setHelpAccount] = useState<PlatformAccount | null>(null);
+  const isPhone = useIsPhone();
+  /** Phones: the account whose details sheet is open (looked up again on every refresh). */
+  const [sheetAccountId, setSheetAccountId] = useState<string | null>(null);
   const [extensionPage, setExtensionPage] = useState(1);
   const [credentialTarget, setCredentialTarget] = useState<CredentialTarget | null>(null);
   const [browserLoginAccount, setBrowserLoginAccount] = useState<PlatformAccount | null>(null);
@@ -360,83 +364,35 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
     </button>)}
   </div>;
 
-  return <div className="animate-enter">
-    <PageHeader eyebrow="Destinations" title="Tài khoản" description="Mọi social ở một nơi: tab tiện ích Chrome và tab API. Mỗi tab tạo nội dung hàng loạt và tự đăng lên các social của tab đó." action={<div className="flex flex-wrap gap-2">
-      <Link href={`/campaigns?automate=1&channel=${tab}`} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white"><Sparkles className="size-4" />Tạo nội dung hàng loạt & đăng</Link>
-      <PermissionGate allow={["ADMIN"]}>{tab === "extension" ? <>
-        <Button variant="secondary" onClick={() => setAddOpen(true)}><Plus className="size-4" />Thêm social</Button>
-        <Button variant="secondary" onClick={() => setImportOpen(true)}><Upload className="size-4" />Nhập file tài khoản</Button>
-        <Button variant="secondary" onClick={() => setConnectOpen(true)} title="Tạo tài khoản theo luồng đăng Chrome rồi tự chọn trang đăng, chuyên mục, tag (Chrome đã đăng nhập sẵn)"><Link2 className="size-4" />Kết nối / cấu hình</Button>
-      </> : <>
-        <Button variant="secondary" onClick={() => setConnectOpen(true)}><Link2 className="size-4" />Kết nối tài khoản API</Button>
-        <Button variant="secondary" onClick={() => setApiImportOpen(true)}><KeyRound className="size-4" />Nhập file cấu hình API</Button>
-      </>}</PermissionGate>
-    </div>} />
-    <div role="tablist" aria-label="Cách đăng bài" className="mb-5 flex flex-wrap gap-2">
-      {TABS.map(item => <button key={item.value} type="button" role="tab" id={`accounts-tab-${item.value}`} aria-selected={tab === item.value} aria-controls="accounts-tab-panel" onClick={() => chooseTab(item.value)}
-        className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition", tab === item.value ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-slate-600 hover:bg-slate-50")}>
-        {item.value === "extension" ? <Puzzle className="size-4" /> : <KeyRound className="size-4" />}{item.label}
-        <span className={cn("min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums", tab === item.value ? "bg-white text-primary" : "bg-slate-100 text-slate-700")}>{tabCounts[item.value]}</span>
-      </button>)}
-    </div>
-    <p className="-mt-3 mb-4 text-xs text-muted">{TABS.find(item => item.value === tab)?.hint}</p>
-    <AccountImportModal open={importOpen} onClose={() => setImportOpen(false)} />
-    <AddExtensionAccountModal open={addOpen} onClose={() => setAddOpen(false)} />
-    <ApiImportModal open={apiImportOpen} onClose={() => setApiImportOpen(false)} />
-    <div role="tabpanel" id="accounts-tab-panel" aria-labelledby={`accounts-tab-${tab}`}>
-    {tab === "extension" && <><ExtensionPanel /><ExtensionLoginCheckPanel /></>}
-    <Card className="overflow-hidden">
-      <Toolbar search={search} onSearch={setSearch} searchPlaceholder="Tìm tài khoản…" filters={<>
-        {selectedCount > 0 && <Select aria-label="Phạm vi tài khoản" value={accountScope} onChange={event => setAccountScope(event.target.value)}><option value="selected">{selectedCount} tài khoản đã chọn</option><option value="all">Toàn bộ tài khoản ({allAccounts.length})</option></Select>}
-        <Select aria-label="Lọc nền tảng" className="w-56" value={platformId} onChange={(event) => setPlatformId(event.target.value)}><option value="">Mọi nền tảng ({platformTotal})</option>{platformOptions.map((platform) => <option value={platform.id} key={platform.id}>{platform.name} ({platformCounts.get(platform.id) ?? 0})</option>)}</Select>
-        <Select aria-label="Lọc trạng thái kết nối" value={connectionFilter} onChange={event => setConnectionFilter(event.target.value)}><option value="">Mọi trạng thái ({connectionCounts.total})</option>{CONNECTION_FILTERS.map(filter => <option key={filter.value} value={filter.value}>{filter.label} ({connectionCounts[filter.value]})</option>)}</Select>
-      </>} end={<Button variant="ghost" size="sm" onClick={() => void query.refetch()}><RefreshCw className="size-4" />Refresh</Button>} />
-      {query.isSuccess && allAccounts.length > 0 && <div role="group" aria-label="Số tài khoản theo trạng thái kết nối" className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
-        {[{ value: "", label: "Tất cả", short: "Tất cả", dot: "bg-slate-400", count: connectionCounts.total }, ...CONNECTION_FILTERS.map(filter => ({ ...filter, count: connectionCounts[filter.value] }))].map(chip => {
-          const active = connectionFilter === chip.value;
-          return <button key={chip.value || "all"} type="button" aria-pressed={active} title={chip.label} onClick={() => setConnectionFilter(chip.value)} className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition", active ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-slate-600 hover:bg-slate-50")}>
-            <span aria-hidden className={cn("size-2 rounded-full", chip.dot)} />{chip.short}{" "}<span className={cn("min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums", active ? "bg-white text-primary" : "bg-slate-100 text-slate-700")}>{chip.count}</span>{" "}<span className="sr-only">tài khoản</span>
-          </button>;
-        })}
-        {duplicateIds.size > 0 && <>
-          <button type="button" aria-pressed={duplicatesOnly} title="Cùng nền tảng, cùng trang và cùng username (hoặc tên): có thể đã thêm hai lần" onClick={() => setDuplicatesOnly(value => !value)} className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition", duplicatesOnly ? "border-amber-400 bg-amber-50 text-amber-900" : "border-border bg-white text-slate-600 hover:bg-slate-50")}>
-            <CopyX aria-hidden className="size-3.5 text-amber-600" />Có thể trùng{" "}<span className={cn("min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums", duplicatesOnly ? "bg-white text-amber-900" : "bg-slate-100 text-slate-700")}>{duplicateCount}</span>{" "}<span className="sr-only">tài khoản</span>
-          </button>
-          {isAdmin && <Button variant="ghost" size="sm" onClick={selectExtraDuplicates} title="Mỗi nhóm trùng giữ lại tài khoản đã kết nối / có nhiều bài nhất, chọn các bản còn lại">Chọn bản thừa để xoá</Button>}
-        </>}
-      </div>}
-      {isAdmin && selectedItems.length > 0 && <AccountBulkBar selected={selectedItems} onClear={() => setSelectedIds(new Set())} onDelete={setDeleteTargets} />}
-      {query.isPending ? <div className="p-5"><TableSkeleton /></div> : query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : items.length === 0 && allAccounts.length > 0 ? <EmptyState title="Không có tài khoản khớp bộ lọc" description="Đổi nền tảng, trạng thái hoặc từ khoá tìm để xem các tài khoản khác." action={<Button variant="secondary" onClick={() => { setPlatformId(""); setConnectionFilter(""); setSearch(""); setDuplicatesOnly(false); }}>Bỏ lọc</Button>} /> : items.length === 0 ? tab === "extension"
-        ? <EmptyState title="Chưa có social đăng bằng tiện ích" description="Nhập file tài khoản hoặc thêm từng social; Chrome đã ghép nối sẽ đăng nhập thử từng social mới." action={<PermissionGate allow={["ADMIN"]}><Button onClick={() => setAddOpen(true)}><Plus className="size-4" />Thêm social</Button></PermissionGate>} />
-        : <EmptyState title="Chưa có tài khoản đăng qua API" description="Kết nối bằng OAuth, API key hoặc thêm điểm đến bàn giao thủ công." action={<PermissionGate allow={["ADMIN"]}><Button onClick={() => setConnectOpen(true)}><PlugZap className="size-4" />Kết nối tài khoản API</Button></PermissionGate>} /> : <TableWrap><Table><thead><tr>{isAdmin && <Th className="w-12 pr-0"><label className="flex size-11 cursor-pointer items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" aria-label="Chọn mọi tài khoản đang hiện" checked={allShownSelected} ref={element => { if (element) element.indeterminate = selectedItems.length > 0 && !allShownSelected; }} onChange={event => toggleAllShown(event.target.checked)} /></label></Th>}<Th>Nền tảng / tài khoản</Th><Th>Trạng thái</Th><Th>Kiểu kết nối</Th><Th>Kiểm tra gần nhất</Th><Th>Đang bật</Th><Th className="text-right">Thao tác</Th></tr></thead><tbody>{items.map((account) => {
-        const platform = catalogPlatforms.find((item) => item.id === account.platformId) ?? account.platform;
-        const config = getCredentialConfig(platform);
-        const viaExtension = isExtensionAccount(account);
-        const chromeBound = isChromeBound(account);
-        const loginCheck = checksByAccount.get(account.id);
-        const connectionHelp = extensionConnectionHelp(account, loginCheck ?? undefined);
-        const restricted = typeof account.settings?.extensionSetup === "object" && account.settings.extensionSetup !== null && "status" in account.settings.extensionSetup && account.settings.extensionSetup.status === "ACCESS_RESTRICTED";
-        const chromeStatus = restricted ? "NEEDS_ACTION" : loginCheck?.status === "AUTHENTICATED" ? viaExtension && account.enabled && account.status === "CONNECTED" ? "CONNECTED" : "AUTHENTICATED" : loginCheck?.status ?? "CHROME_BOUND";
-        const setupMessage = extensionSetupMessage(account, postingByAccount.get(account.id));
-        const manual = platform?.mode === "MANUAL" && !viaExtension && !chromeBound;
-        const browserAssisted = platform?.mode === "BROWSER_ASSISTED" && !viaExtension && !chromeBound;
-        const oauthProvider = oauthProviderForPlatform(account.platform?.slug);
-        const canReconnectOAuth = Boolean(oauthProvider && readyProviders.has(oauthProvider));
-        const autoRefresh = account.oauthConfigured && isAutoRefreshPlatform(account.platform?.slug);
-        // Blogger, Tumblr and dev.to can save drafts instead of publishing; the connector publishes unless this is false.
-        const draftCapable = ["blogger", "tumblr", "devto"].includes(account.platform?.slug ?? "");
-        const publishImmediately = account.settings?.publishImmediately !== false;
-        return <tr key={account.id} className={cn("group hover:bg-slate-50/70", selectedIds.has(account.id) && "bg-indigo-50/40")}>
-          {isAdmin && <Td className="w-12 pr-0"><label className="flex size-11 cursor-pointer items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" aria-label={`Chọn ${account.name}`} checked={selectedIds.has(account.id)} onChange={event => toggleSelected(account.id, event.target.checked)} /></label></Td>}
-          <Td><div className="flex items-center gap-3"><PlatformMark slug={account.platform?.slug} name={account.platform?.name ?? "Platform"} /><div><p className="font-bold text-foreground">{account.name}{duplicateIds.has(account.id) && <span className="ml-2 inline-flex rounded-full bg-amber-50 px-2 py-0.5 align-middle text-[10px] font-semibold text-amber-800" title="Cùng nền tảng, cùng trang và cùng username với tài khoản khác">Có thể trùng</span>}</p><p className="mt-0.5 text-xs text-muted">{account.platform?.name ?? "—"}{account.username ? ` · @${account.username}` : ""}</p></div></div></Td>
-          <Td><Badge value={chromeBound ? chromeStatus : account.status} />{chromeBound && <p className="mt-1 max-w-52 text-[10px] leading-4 text-muted" title={loginCheck?.message ?? undefined}>{restricted ? connectionHelp.reason : loginCheck?.message ?? "Đã gán hồ sơ Chrome; cần kiểm tra phiên đăng nhập."}</p>}{browserAssisted && <p className="mt-1 max-w-40 text-[10px] leading-4 text-muted">{account.status === "CONNECTED" ? "Session sẵn sàng cho worker" : account.browserSessionConfigured ? "Cần làm mới và kiểm tra session" : "Chưa lưu session đăng nhập"}</p>}</Td>
-          <Td>{viaExtension || chromeBound ? <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600"><Puzzle className="size-3.5 text-indigo-600" />Tiện ích Chrome</span><p className="mt-1 max-w-48 text-[10px] text-muted" title={String(account.settings?.extensionTargetUrl ?? "")}>{viaExtension ? `${hostOf(account.settings?.extensionTargetUrl)} · ${account.settings?.extensionAutoSubmit === false ? "chờ bạn bấm Đăng" : "tự bấm Đăng"}` : setupMessage}</p>{chromeBound && chromeSession(account).provider === "google" && <p className="mt-1 max-w-48 break-all text-[10px] text-muted">Google · {String(chromeSession(account).loginUsername ?? "")}</p>}</> : <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">{manual ? <ExternalLink className="size-3.5 text-violet-600" /> : browserAssisted ? <MonitorPlay className="size-3.5 text-indigo-600" /> : account.oauthConfigured ? <Link2 className="size-3.5 text-sky-600" /> : <KeyRound className="size-3.5 text-amber-600" />}{manual ? "Bàn giao thủ công" : browserAssisted ? "Playwright" : account.oauthConfigured ? "OAuth" : account.credential ? "Credential" : "Chưa cấu hình"}</span><p className="mt-1 text-[10px] text-muted">{manual ? "Không lưu API key/token" : browserAssisted ? account.credential ? "Session đã mã hóa" : "Chưa đăng nhập trình duyệt" : autoRefresh ? "Token tự gia hạn" : account.oauthToken?.expiresAt ? `Hết hạn ${fromNow(account.oauthToken.expiresAt)}` : account.credential?.expiresAt ? `Hết hạn ${fromNow(account.credential.expiresAt)}` : account.credential?.status ?? (account.oauthConfigured ? "Token đã mã hóa" : "—")}</p>{draftCapable && <PermissionGate allow={["ADMIN"]} fallback={<p className="mt-1 text-[10px] text-muted">{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</p>}><label className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-slate-600"><Switch checked={publishImmediately} disabled={setPublishMode.isPending} label={`Đăng ngay trên ${account.name}`} onChange={(value) => void setPublishMode.mutateAsync({ id: account.id, publishImmediately: value }).then(() => toast.success(value ? "Bài mới sẽ được đăng ngay" : "Bài mới sẽ được lưu nháp để bạn duyệt")).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Có lỗi"))} />{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</label></PermissionGate>}</>}</Td>
-          <Td className="text-xs">{fromNow(chromeBound ? loginCheck?.finishedAt : account.lastCheckedAt)}</Td>
-          <Td><PermissionGate allow={["ADMIN"]} fallback={<Badge value={account.enabled ? "ACTIVE" : "INACTIVE"} />}><Switch checked={account.enabled} disabled={update.isPending || (!account.enabled && chromeBound && !viaExtension)} label={`Bật ${account.name}`} onChange={(enabled) => void update.mutateAsync({ id: account.id, enabled }).then(async () => {
+  /** One account's cells (status, connection, last check, switch, actions): the desktop table row and the phone sheet. */
+  const accountRow = (account: PlatformAccount) => {
+    const platform = catalogPlatforms.find((item) => item.id === account.platformId) ?? account.platform;
+    const config = getCredentialConfig(platform);
+    const viaExtension = isExtensionAccount(account);
+    const chromeBound = isChromeBound(account);
+    const loginCheck = checksByAccount.get(account.id);
+    const connectionHelp = extensionConnectionHelp(account, loginCheck ?? undefined);
+    const restricted = typeof account.settings?.extensionSetup === "object" && account.settings.extensionSetup !== null && "status" in account.settings.extensionSetup && account.settings.extensionSetup.status === "ACCESS_RESTRICTED";
+    const chromeStatus = restricted ? "NEEDS_ACTION" : loginCheck?.status === "AUTHENTICATED" ? viaExtension && account.enabled && account.status === "CONNECTED" ? "CONNECTED" : "AUTHENTICATED" : loginCheck?.status ?? "CHROME_BOUND";
+    const setupMessage = extensionSetupMessage(account, postingByAccount.get(account.id));
+    const manual = platform?.mode === "MANUAL" && !viaExtension && !chromeBound;
+    const browserAssisted = platform?.mode === "BROWSER_ASSISTED" && !viaExtension && !chromeBound;
+    const oauthProvider = oauthProviderForPlatform(account.platform?.slug);
+    const canReconnectOAuth = Boolean(oauthProvider && readyProviders.has(oauthProvider));
+    const autoRefresh = account.oauthConfigured && isAutoRefreshPlatform(account.platform?.slug);
+    // Blogger, Tumblr and dev.to can save drafts instead of publishing; the connector publishes unless this is false.
+    const draftCapable = ["blogger", "tumblr", "devto"].includes(account.platform?.slug ?? "");
+    const publishImmediately = account.settings?.publishImmediately !== false;
+    return {
+      badge: chromeBound ? chromeStatus : account.status,
+      status: <><Badge value={chromeBound ? chromeStatus : account.status} />{chromeBound && <p className="mt-1 max-w-52 text-[10px] leading-4 text-muted" title={loginCheck?.message ?? undefined}>{restricted ? connectionHelp.reason : loginCheck?.message ?? "Đã gán hồ sơ Chrome; cần kiểm tra phiên đăng nhập."}</p>}{browserAssisted && <p className="mt-1 max-w-40 text-[10px] leading-4 text-muted">{account.status === "CONNECTED" ? "Session sẵn sàng cho worker" : account.browserSessionConfigured ? "Cần làm mới và kiểm tra session" : "Chưa lưu session đăng nhập"}</p>}</>,
+      connection: <>{viaExtension || chromeBound ? <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600"><Puzzle className="size-3.5 text-indigo-600" />Tiện ích Chrome</span><p className="mt-1 max-w-48 text-[10px] text-muted" title={String(account.settings?.extensionTargetUrl ?? "")}>{viaExtension ? `${hostOf(account.settings?.extensionTargetUrl)} · ${account.settings?.extensionAutoSubmit === false ? "chờ bạn bấm Đăng" : "tự bấm Đăng"}` : setupMessage}</p>{chromeBound && chromeSession(account).provider === "google" && <p className="mt-1 max-w-48 break-all text-[10px] text-muted">Google · {String(chromeSession(account).loginUsername ?? "")}</p>}</> : <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">{manual ? <ExternalLink className="size-3.5 text-violet-600" /> : browserAssisted ? <MonitorPlay className="size-3.5 text-indigo-600" /> : account.oauthConfigured ? <Link2 className="size-3.5 text-sky-600" /> : <KeyRound className="size-3.5 text-amber-600" />}{manual ? "Bàn giao thủ công" : browserAssisted ? "Playwright" : account.oauthConfigured ? "OAuth" : account.credential ? "Credential" : "Chưa cấu hình"}</span><p className="mt-1 text-[10px] text-muted">{manual ? "Không lưu API key/token" : browserAssisted ? account.credential ? "Session đã mã hóa" : "Chưa đăng nhập trình duyệt" : autoRefresh ? "Token tự gia hạn" : account.oauthToken?.expiresAt ? `Hết hạn ${fromNow(account.oauthToken.expiresAt)}` : account.credential?.expiresAt ? `Hết hạn ${fromNow(account.credential.expiresAt)}` : account.credential?.status ?? (account.oauthConfigured ? "Token đã mã hóa" : "—")}</p>{draftCapable && <PermissionGate allow={["ADMIN"]} fallback={<p className="mt-1 text-[10px] text-muted">{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</p>}><label className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-slate-600"><Switch checked={publishImmediately} disabled={setPublishMode.isPending} label={`Đăng ngay trên ${account.name}`} onChange={(value) => void setPublishMode.mutateAsync({ id: account.id, publishImmediately: value }).then(() => toast.success(value ? "Bài mới sẽ được đăng ngay" : "Bài mới sẽ được lưu nháp để bạn duyệt")).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Có lỗi"))} />{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</label></PermissionGate>}</>}</>,
+      lastCheck: fromNow(chromeBound ? loginCheck?.finishedAt : account.lastCheckedAt),
+      enabled: <PermissionGate allow={["ADMIN"]} fallback={<Badge value={account.enabled ? "ACTIVE" : "INACTIVE"} />}><Switch checked={account.enabled} disabled={update.isPending || (!account.enabled && chromeBound && !viaExtension)} label={`Bật ${account.name}`} onChange={(enabled) => void update.mutateAsync({ id: account.id, enabled }).then(async () => {
             if (enabled && chromeBound) await testChrome.mutateAsync([account.id]);
             toast.success(enabled && chromeBound ? "Đã bật và giao Chrome kiểm tra kết nối" : "Đã cập nhật");
-          }).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Có lỗi"))} />{chromeBound && !viaExtension && <p className="mt-1 max-w-36 text-[10px] text-muted">{cannotPostAutomatically(account, postingByAccount.get(account.id)) ? "Khoá: chưa có luồng đăng" : "Bật được khi đã kết nối"}</p>}</PermissionGate></Td>
-          <Td><div className="flex flex-wrap justify-end gap-1">
+          }).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Có lỗi"))} />{chromeBound && !viaExtension && <p className="mt-1 max-w-36 text-[10px] text-muted">{cannotPostAutomatically(account, postingByAccount.get(account.id)) ? "Khoá: chưa có luồng đăng" : "Bật được khi đã kết nối"}</p>}</PermissionGate>,
+      actions: <>
             {chromeBound && <PermissionGate allow={["ADMIN"]}><Button variant="ghost" size="sm" onClick={() => setHelpAccount(account)}>Hướng dẫn kết nối</Button></PermissionGate>}
             <PermissionGate allow={chromeBound ? ["ADMIN"] : ["ADMIN", "EDITOR"]}>{(!browserAssisted || account.browserSessionConfigured === true) && <Button variant="ghost" size="sm" loading={chromeBound ? testChrome.isPending : test.isPending} onClick={() => void testConnection(account)}><TestTube2 className="size-4" />Test</Button>}</PermissionGate>
             <PermissionGate allow={["ADMIN"]}>{platform && canUseExtension({ platform }) && (!chromeBound || viaExtension || typeof platform.defaultSettings?.extensionFlowId === "string") && <Button variant={viaExtension ? "secondary" : "ghost"} size="sm" onClick={() => setExtensionTarget(account)}><Puzzle className="size-4" />Tiện ích</Button>}</PermissionGate>
@@ -446,11 +402,96 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
               <Button variant="secondary" size="sm" onClick={() => setBrowserLoginAccount(account)}><LogIn className="size-4" />{account.status === "CONNECTED" ? "Đăng nhập lại" : account.browserSessionConfigured ? "Kết nối lại" : "Đăng nhập"}</Button>
               {account.browserSessionConfigured === true && <Button variant="danger" size="sm" onClick={() => setBrowserSessionRevokeTarget(account)}><ShieldOff className="size-4" />Thu hồi session</Button>}
             </> : canReconnectOAuth && oauthProvider ? <Button variant={account.status === "CONNECTED" ? "ghost" : "secondary"} size="sm" onClick={() => void connect(oauthProvider)}><Link2 className="size-4" />Kết nối lại</Button> : config && !manual && platform ? <Button variant="secondary" size="sm" onClick={() => openCredential({ platform, account })}><KeyRound className="size-4" />Credential</Button> : account.status !== "CONNECTED" ? <Button variant="secondary" size="sm" onClick={() => setConnectOpen(true)}><ExternalLink className="size-4" />Reconnect</Button> : null}</PermissionGate>
+          
+      </>,
+    };
+  };
+
+  return <div className="animate-enter">
+    <PageHeader eyebrow="Destinations" title="Tài khoản" description="Mọi social ở một nơi: tab tiện ích Chrome và tab API. Mỗi tab tạo nội dung hàng loạt và tự đăng lên các social của tab đó." action={<div className="flex flex-wrap gap-2">
+      <Link href={`/campaigns?automate=1&channel=${tab}`} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white max-sm:min-h-11"><Sparkles className="size-4" />Tạo nội dung hàng loạt & đăng</Link>
+      <PermissionGate allow={["ADMIN"]}>{tab === "extension" ? <>
+        <Button variant="secondary" onClick={() => setAddOpen(true)}><Plus className="size-4" />Thêm social</Button>
+        <Button variant="secondary" onClick={() => setImportOpen(true)}><Upload className="size-4" />Nhập file tài khoản</Button>
+        <Button variant="secondary" onClick={() => setConnectOpen(true)} title="Tạo tài khoản theo luồng đăng Chrome rồi tự chọn trang đăng, chuyên mục, tag (Chrome đã đăng nhập sẵn)"><Link2 className="size-4" />Kết nối / cấu hình</Button>
+      </> : <>
+        <Button variant="secondary" onClick={() => setConnectOpen(true)}><Link2 className="size-4" />Kết nối tài khoản API</Button>
+        <Button variant="secondary" onClick={() => setApiImportOpen(true)}><KeyRound className="size-4" />Nhập file cấu hình API</Button>
+      </>}</PermissionGate>
+    </div>} />
+    <div role="tablist" aria-label="Cách đăng bài" className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      {TABS.map(item => <button key={item.value} type="button" role="tab" id={`accounts-tab-${item.value}`} aria-selected={tab === item.value} aria-controls="accounts-tab-panel" onClick={() => chooseTab(item.value)}
+        className={cn("inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-[13px] font-semibold transition sm:px-4 sm:text-sm", tab === item.value ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-slate-600 hover:bg-slate-50")}>
+        {item.value === "extension" ? <Puzzle className="size-4 shrink-0" /> : <KeyRound className="size-4 shrink-0" />}<span className="sm:hidden">{item.short}</span><span className="hidden sm:inline">{item.label}</span>
+        <span className={cn("ml-auto min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums sm:ml-0", tab === item.value ? "bg-white text-primary" : "bg-slate-100 text-slate-700")}>{tabCounts[item.value]}</span>
+      </button>)}
+    </div>
+    {/* Phones leave the tab hint out: the page description already names both tabs, and the list starts higher. */}
+    <p className="-mt-3 mb-4 text-xs text-muted max-sm:hidden">{TABS.find(item => item.value === tab)?.hint}</p>
+    <AccountImportModal open={importOpen} onClose={() => setImportOpen(false)} />
+    <AddExtensionAccountModal open={addOpen} onClose={() => setAddOpen(false)} />
+    <ApiImportModal open={apiImportOpen} onClose={() => setApiImportOpen(false)} />
+    <div role="tabpanel" id="accounts-tab-panel" aria-labelledby={`accounts-tab-${tab}`}>
+    {/*
+      * Phones: the list comes first. The Chrome devices card and the login-check summary follow it: pairing is done
+      * on the computer running Chrome, and each row already shows when an account cannot post.
+      */}
+    {tab === "extension" && !isPhone && <><ExtensionPanel /><ExtensionLoginCheckPanel /></>}
+    <Card className="overflow-hidden">
+      <Toolbar search={search} onSearch={setSearch} searchPlaceholder="Tìm tài khoản…" activeFilters={[platformId, connectionFilter].filter(Boolean).length} filters={<>
+        {selectedCount > 0 && <Select aria-label="Phạm vi tài khoản" value={accountScope} onChange={event => setAccountScope(event.target.value)}><option value="selected">{selectedCount} tài khoản đã chọn</option><option value="all">Toàn bộ tài khoản ({allAccounts.length})</option></Select>}
+        <Select aria-label="Lọc nền tảng" className="w-56" value={platformId} onChange={(event) => setPlatformId(event.target.value)}><option value="">Mọi nền tảng ({platformTotal})</option>{platformOptions.map((platform) => <option value={platform.id} key={platform.id}>{platform.name} ({platformCounts.get(platform.id) ?? 0})</option>)}</Select>
+        <Select aria-label="Lọc trạng thái kết nối" value={connectionFilter} onChange={event => setConnectionFilter(event.target.value)}><option value="">Mọi trạng thái ({connectionCounts.total})</option>{CONNECTION_FILTERS.map(filter => <option key={filter.value} value={filter.value}>{filter.label} ({connectionCounts[filter.value]})</option>)}</Select>
+      </>} end={<Button variant="ghost" size="sm" className="max-sm:size-11 max-sm:px-0" onClick={() => void query.refetch()}><RefreshCw className="size-4" /><span className="max-sm:sr-only">Refresh</span></Button>} />
+      {query.isSuccess && allAccounts.length > 0 && <div role="group" aria-label="Số tài khoản theo trạng thái kết nối" className="no-scrollbar relative flex gap-2 overflow-x-auto border-b border-border px-3 py-3 sm:flex-wrap sm:px-4 [&>*]:shrink-0">
+        {[{ value: "", label: "Tất cả", short: "Tất cả", dot: "bg-slate-400", count: connectionCounts.total }, ...CONNECTION_FILTERS.map(filter => ({ ...filter, count: connectionCounts[filter.value] }))].map(chip => {
+          const active = connectionFilter === chip.value;
+          return <button key={chip.value || "all"} type="button" aria-pressed={active} title={chip.label} onClick={() => setConnectionFilter(chip.value)} className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition max-sm:min-h-11 max-sm:text-[13px]", active ? "border-primary bg-primary-soft text-primary" : "border-border bg-white text-slate-600 hover:bg-slate-50 max-sm:font-medium")}>
+            <span aria-hidden className={cn("size-2 rounded-full", chip.dot)} />{chip.short}{" "}<span className={cn("min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums", active ? "bg-white text-primary" : "bg-slate-100 text-slate-700")}>{chip.count}</span>{" "}<span className="sr-only">tài khoản</span>
+          </button>;
+        })}
+        {duplicateIds.size > 0 && <>
+          <button type="button" aria-pressed={duplicatesOnly} title="Cùng nền tảng, cùng trang và cùng username (hoặc tên): có thể đã thêm hai lần" onClick={() => setDuplicatesOnly(value => !value)} className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition max-sm:min-h-11 max-sm:text-[13px]", duplicatesOnly ? "border-amber-400 bg-amber-50 text-amber-900" : "border-border bg-white text-slate-600 hover:bg-slate-50 max-sm:font-medium")}>
+            <CopyX aria-hidden className="size-3.5 text-amber-600" />Có thể trùng{" "}<span className={cn("min-w-6 rounded-full px-1.5 py-0.5 text-center text-[11px] tabular-nums", duplicatesOnly ? "bg-white text-amber-900" : "bg-slate-100 text-slate-700")}>{duplicateCount}</span>{" "}<span className="sr-only">tài khoản</span>
+          </button>
+          {isAdmin && <Button variant="ghost" size="sm" onClick={selectExtraDuplicates} title="Mỗi nhóm trùng giữ lại tài khoản đã kết nối / có nhiều bài nhất, chọn các bản còn lại">Chọn bản thừa để xoá</Button>}
+        </>}
+      </div>}
+      {isAdmin && selectedItems.length > 0 && <AccountBulkBar selected={selectedItems} onClear={() => setSelectedIds(new Set())} onDelete={setDeleteTargets} />}
+      {query.isPending ? <div className="p-5"><TableSkeleton /></div> : query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : items.length === 0 && allAccounts.length > 0 ? <EmptyState title="Không có tài khoản khớp bộ lọc" description="Đổi nền tảng, trạng thái hoặc từ khoá tìm để xem các tài khoản khác." action={<Button variant="secondary" onClick={() => { setPlatformId(""); setConnectionFilter(""); setSearch(""); setDuplicatesOnly(false); }}>Bỏ lọc</Button>} /> : items.length === 0 ? tab === "extension"
+        ? <EmptyState title="Chưa có social đăng bằng tiện ích" description="Nhập file tài khoản hoặc thêm từng social; Chrome đã ghép nối sẽ đăng nhập thử từng social mới." action={<PermissionGate allow={["ADMIN"]}><Button onClick={() => setAddOpen(true)}><Plus className="size-4" />Thêm social</Button></PermissionGate>} />
+        : <EmptyState title="Chưa có tài khoản đăng qua API" description="Kết nối bằng OAuth, API key hoặc thêm điểm đến bàn giao thủ công." action={<PermissionGate allow={["ADMIN"]}><Button onClick={() => setConnectOpen(true)}><PlugZap className="size-4" />Kết nối tài khoản API</Button></PermissionGate>} /> : isPhone ? <>
+        {isAdmin && <label className="flex min-h-11 cursor-pointer items-center border-b border-border pr-4 text-[13px] font-medium text-muted"><span className="flex size-11 shrink-0 items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" checked={allShownSelected} ref={element => { if (element) element.indeterminate = selectedItems.length > 0 && !allShownSelected; }} onChange={event => toggleAllShown(event.target.checked)} /></span>Chọn cả {items.length} tài khoản đang hiện</label>}
+        <ul aria-label="Danh sách tài khoản" className="divide-y divide-border">{items.map((account) => <li key={account.id} className={cn("flex items-center pr-1", selectedIds.has(account.id) && "bg-indigo-50/40", !isAdmin && "pl-4")}>
+        {isAdmin && <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" aria-label={`Chọn ${account.name}`} checked={selectedIds.has(account.id)} onChange={event => toggleSelected(account.id, event.target.checked)} /></label>}
+        <button type="button" aria-haspopup="dialog" onClick={() => setSheetAccountId(account.id)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-3 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <PlatformMark slug={account.platform?.slug} name={account.platform?.name ?? "Platform"} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold text-foreground">{account.name}</span>{!account.enabled && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Đang tắt</span>}</span>
+            <span className="mt-0.5 block truncate text-xs text-muted">{account.platform?.name ?? "—"}{account.username ? ` · @${account.username}` : ""}</span>
+            <span className="mt-1.5 flex flex-wrap items-center gap-1.5"><Badge value={accountRow(account).badge} />{duplicateIds.has(account.id) && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Có thể trùng</span>}</span>
+          </span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-slate-500" />
+        </button>
+      </li>)}</ul>
+        {/* Room for the selection bar that floats above the bottom bar, so it never covers the last rows. */}
+        {isAdmin && selectedItems.length > 0 && <div aria-hidden className="h-28" />}
+      </> : <TableWrap><Table><thead><tr>{isAdmin && <Th className="w-12 pr-0"><label className="flex size-11 cursor-pointer items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" aria-label="Chọn mọi tài khoản đang hiện" checked={allShownSelected} ref={element => { if (element) element.indeterminate = selectedItems.length > 0 && !allShownSelected; }} onChange={event => toggleAllShown(event.target.checked)} /></label></Th>}<Th>Nền tảng / tài khoản</Th><Th>Trạng thái</Th><Th>Kiểu kết nối</Th><Th>Kiểm tra gần nhất</Th><Th>Đang bật</Th><Th className="text-right">Thao tác</Th></tr></thead><tbody>{items.map((account) => {
+        const row = accountRow(account);
+        return <tr key={account.id} className={cn("group hover:bg-slate-50/70", selectedIds.has(account.id) && "bg-indigo-50/40")}>
+          {isAdmin && <Td className="w-12 pr-0"><label className="flex size-11 cursor-pointer items-center justify-center"><input type="checkbox" className="size-4 accent-indigo-600" aria-label={`Chọn ${account.name}`} checked={selectedIds.has(account.id)} onChange={event => toggleSelected(account.id, event.target.checked)} /></label></Td>}
+          <Td><div className="flex items-center gap-3"><PlatformMark slug={account.platform?.slug} name={account.platform?.name ?? "Platform"} /><div><p className="font-bold text-foreground">{account.name}{duplicateIds.has(account.id) && <span className="ml-2 inline-flex rounded-full bg-amber-50 px-2 py-0.5 align-middle text-[10px] font-semibold text-amber-800" title="Cùng nền tảng, cùng trang và cùng username với tài khoản khác">Có thể trùng</span>}</p><p className="mt-0.5 text-xs text-muted">{account.platform?.name ?? "—"}{account.username ? ` · @${account.username}` : ""}</p></div></div></Td>
+          <Td>{row.status}</Td>
+          <Td>{row.connection}</Td>
+          <Td className="text-xs">{row.lastCheck}</Td>
+          <Td>{row.enabled}</Td>
+          <Td><div className="flex flex-wrap justify-end gap-1">{row.actions}
             {isAdmin && <Button variant="ghost" size="sm" aria-label={`Xoá ${account.name}`} title="Xoá tài khoản" className="text-danger hover:bg-red-50 hover:text-danger" onClick={() => setDeleteTargets([account])}><Trash2 className="size-4" /></Button>}
           </div></Td>
         </tr>;
       })}</tbody></Table></TableWrap>}
     </Card>
+    {tab === "extension" && isPhone && <div className="mt-5"><ExtensionPanel /><ExtensionLoginCheckPanel /></div>}
     </div>
 
     <ExtensionConnectionHelpModal account={helpAccount} check={helpAccount ? checksByAccount.get(helpAccount.id) ?? undefined : undefined} onClose={() => setHelpAccount(null)} onSession={setSessionTarget} onDelivery={setExtensionTarget} />
@@ -515,6 +556,26 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
     <Modal open={Boolean(extensionTarget)} onClose={() => setExtensionTarget(null)} title={`Tiện ích Chrome · ${extensionTarget?.name ?? ""}`} description="Cấu hình luồng đăng bài. Với nhiều tài khoản hoặc tự đăng nhập, mở Phiên Chrome / 2FA sau khi lưu." className="max-w-xl">
       {extensionTarget && <ExtensionDeliveryForm key={extensionTarget.id} account={extensionTarget} onClose={() => setExtensionTarget(null)} />}
     </Modal>
+    {/* Phones: everything the desktop row shows (status, connection, last check, switch, actions) in one sheet. */}
+    {(() => {
+      const account = sheetAccountId ? allAccounts.find((item) => item.id === sheetAccountId) : undefined;
+      const row = account ? accountRow(account) : null;
+      return <Modal open={Boolean(account)} onClose={() => setSheetAccountId(null)} title={account?.name ?? ""} description={account ? `${account.platform?.name ?? "—"}${account.username ? ` · @${account.username}` : ""}` : undefined}>
+        {account && row && <div className="space-y-4">
+          <dl className="divide-y divide-border rounded-2xl border border-border">
+            <div className="px-4 py-3"><dt className="mb-1.5 text-xs font-semibold text-muted">Trạng thái</dt><dd className="[&_p]:max-w-none [&_p]:text-xs">{row.status}</dd></div>
+            <div className="px-4 py-3"><dt className="mb-1.5 text-xs font-semibold text-muted">Kết nối</dt><dd className="[&_p]:max-w-none [&_p]:text-xs">{row.connection}</dd></div>
+            <div className="flex items-center justify-between gap-3 px-4 py-3"><dt className="text-xs font-semibold text-muted">Kiểm tra gần nhất</dt><dd className="text-sm">{row.lastCheck}</dd></div>
+            <div className="flex items-start justify-between gap-3 px-4 py-3"><dt className="pt-0.5 text-xs font-semibold text-muted">Đang bật</dt><dd className="flex flex-col items-end text-right [&_p]:max-w-none">{row.enabled}</dd></div>
+          </dl>
+          {/* One look for every action here (in the table row they mix ghost and outlined buttons). */}
+          <div className="grid gap-2 [&>.text-danger]:border-transparent [&>.text-danger]:text-danger [&>button]:h-12 [&>button]:justify-start [&>button]:border [&>button]:border-border [&>button]:px-4 [&>button]:text-foreground">
+            {row.actions}
+            {isAdmin && <Button variant="danger" onClick={() => { setSheetAccountId(null); setDeleteTargets([account]); }}><Trash2 className="size-4" />Xoá tài khoản</Button>}
+          </div>
+        </div>}
+      </Modal>;
+    })()}
     <DeleteAccountsDialog accounts={deleteTargets} onClose={() => setDeleteTargets([])} onDeleted={forgetDeleted} />
     <BrowserLoginGuide
       account={browserLoginAccount}

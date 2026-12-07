@@ -5,13 +5,13 @@ import { Sidebar } from "./sidebar";
 const nav = vi.hoisted(() => ({ pathname: "/contents" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
 
-const renderSidebar = () => render(<Sidebar collapsed={false} mobileOpen={false} onCollapse={() => {}} onMobileClose={() => {}} />);
+const renderSidebar = () => render(<Sidebar collapsed={false} onCollapse={() => {}} />);
 
 describe("Sidebar", () => {
   it("shows the VPSTTT logo, named only when the menu is collapsed and no app name is shown", () => {
     const { container, rerender } = renderSidebar();
     expect(container.querySelector('img[src="/logo_light(100x100).png"]')).toHaveAttribute("alt", "");
-    rerender(<Sidebar collapsed mobileOpen={false} onCollapse={() => {}} onMobileClose={() => {}} />);
+    rerender(<Sidebar collapsed onCollapse={() => {}} />);
     expect(screen.getByRole("img", { name: "Social Publisher" })).toHaveAttribute("src", "/logo_light(100x100).png");
   });
 

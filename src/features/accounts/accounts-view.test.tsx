@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "@/hooks/use-media-query";
 import { ApiError } from "@/services/api/errors";
 import type { Platform, PlatformAccount } from "@/types/domain";
 import type { ExtensionLoginCheckRow } from "@/services/resources.service";
@@ -815,5 +816,39 @@ describe("AccountsView bulk actions", () => {
     fireEvent.click(within(screen.getByRole("toolbar", { name: "Thao tác với tài khoản đã chọn" })).getByRole("button", { name: "Kiểm tra" }));
     await waitFor(() => expect(mocks.queueExtensionLoginChecks).toHaveBeenCalledExactlyOnceWith(["c1", "c2"], false, true, true));
     expect(mocks.testAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountsView on a phone", () => {
+  const original = window.matchMedia;
+  const other: PlatformAccount = { ...browserAccount, id: "other", name: "Voz · khác", username: "khac" };
+  beforeEach(() => {
+    window.matchMedia = vi.fn((query: string) => ({ matches: query === PHONE_QUERY, media: query, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() })) as unknown as typeof window.matchMedia;
+    mocks.role = "ADMIN";
+    mocks.platforms = [vozPlatform]; mocks.providers = []; mocks.devices = [];
+    mocks.accounts = [browserAccount, other];
+    mocks.deleteAccounts.mockReset().mockResolvedValue({ deleted: ["other"], blocked: [], notFound: [] });
+  });
+  afterEach(() => { window.matchMedia = original; });
+
+  it("lists accounts as rows and opens one account's details and actions in a sheet", async () => {
+    render(<AccountsView initialTab="api" />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("list", { name: "Danh sách tài khoản" })).getByRole("button", { name: /Voz · khác/ }));
+    const sheet = screen.getByRole("dialog", { name: "Voz · khác" });
+    expect(within(sheet).getByText("Kiểm tra gần nhất")).toBeInTheDocument();
+    // Delete closes the sheet and asks for confirmation like the table row does.
+    fireEvent.click(within(sheet).getByRole("button", { name: "Xoá tài khoản" }));
+    expect(screen.queryByRole("dialog", { name: "Voz · khác" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Xoá vĩnh viễn" }));
+    await waitFor(() => expect(mocks.deleteAccounts).toHaveBeenCalledExactlyOnceWith(["other"]));
+  });
+
+  it("gives editors the details without the selection boxes or delete", () => {
+    mocks.role = "EDITOR";
+    render(<AccountsView initialTab="api" />);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Voz · khác/ }));
+    expect(within(screen.getByRole("dialog", { name: "Voz · khác" })).queryByRole("button", { name: "Xoá tài khoản" })).not.toBeInTheDocument();
   });
 });

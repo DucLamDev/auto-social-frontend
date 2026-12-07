@@ -401,8 +401,9 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
           </>}
         </div>}
         {/* The decision for this post sits at its end, named after its platform, apart from the whole-run bar. */}
-        {perPost && editable && waiting(variant) && <PermissionGate allow={["ADMIN", "EDITOR"]}><footer role="group" aria-label={`Duyệt bài ${variant.platform}`} className="flex flex-wrap items-center gap-2 border-t border-border bg-amber-50/40 px-4 py-3">
-          <div className="mr-auto flex min-w-0 basis-full items-center gap-2 sm:basis-auto">
+        {/* Phones: the two lighter choices side by side, "Duyệt & đăng" across the full width under them. */}
+        {perPost && editable && waiting(variant) && <PermissionGate allow={["ADMIN", "EDITOR"]}><footer role="group" aria-label={`Duyệt bài ${variant.platform}`} className="flex flex-wrap items-center gap-2 border-t border-border bg-amber-50/40 px-4 py-3 max-sm:grid max-sm:grid-cols-2">
+          <div className="mr-auto flex min-w-0 basis-full items-center gap-2 max-sm:col-span-2 sm:basis-auto">
             <PlatformMark slug={variant.platformSlug} name={variant.platform} size="xs" />
             <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">Bài {variant.platform}</p>{hint && <p className={cn("text-xs", hintTone)}>{hint}</p>}</div>
           </div>
@@ -410,8 +411,8 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
           {retryApproval}
           <Button variant="secondary" aria-label={`Hẹn lịch bài ${variant.platform}`} disabled={busy || !approvable(variant) || edit?.body.trim() === ""} onClick={() => setScheduleTarget(variant.id)}><CalendarClock className="size-4" />Hẹn lịch</Button>
           {awaitingSave
-            ? <Button aria-label={`Lưu bài ${variant.platform} để AI duyệt lại`} disabled={busy || !edit?.body.trim()} loading={saving} onClick={() => saveEdit(variant)}><Save className="size-4" />Lưu để AI duyệt lại</Button>
-            : <Button aria-label={`Duyệt & đăng bài ${variant.platform}`} disabled={busy || !approvable(variant) || edit?.body.trim() === ""} loading={approving && decide.variables?.action === "approve"} onClick={() => void actOn(variant, "approve")}><Check className="size-4" />Duyệt & đăng</Button>}
+            ? <Button className="max-sm:col-span-2" aria-label={`Lưu bài ${variant.platform} để AI duyệt lại`} disabled={busy || !edit?.body.trim()} loading={saving} onClick={() => saveEdit(variant)}><Save className="size-4" />Lưu để AI duyệt lại</Button>
+            : <Button className="max-sm:col-span-2" aria-label={`Duyệt & đăng bài ${variant.platform}`} disabled={busy || !approvable(variant) || edit?.body.trim() === ""} loading={approving && decide.variables?.action === "approve"} onClick={() => void actOn(variant, "approve")}><Check className="size-4" />Duyệt & đăng</Button>}
         </footer></PermissionGate>}
         {perPost && variant.status === "APPROVED" && <footer className="border-t border-emerald-100 bg-emerald-50/50 px-4 py-2.5 text-xs text-emerald-800">Đã duyệt: bài vào hàng đợi đăng. Theo dõi ở <Link href="/publishing" className="font-semibold underline">Publishing</Link>.</footer>}
         {perPost && variant.status === "REJECTED" && <footer className="flex flex-wrap items-center gap-2 border-t border-border bg-slate-50 px-4 py-3">
@@ -422,8 +423,9 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
     })}
     {editable && <PermissionGate allow={["ADMIN", "EDITOR"]}>
       {standalone && <fieldset className="rounded-xl border border-border p-4"><legend className="px-2 text-sm font-semibold">Chọn tài khoản để đăng biến thể đã có</legend><div className="grid gap-3 sm:grid-cols-2">{eligibleAccounts.map((account) => <label key={account.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accountIds.includes(account.id)} disabled={busy} onChange={(event) => setAccountIds((current) => event.target.checked ? [...current, account.id] : current.filter((id) => id !== account.id))} />{account.name} · {account.platform?.name}</label>)}</div>{!eligibleAccounts.length && <p className="text-sm text-amber-700">Chưa có tài khoản sẵn sàng khớp với nền tảng của biến thể. Kiểm tra tại trang Tài khoản.</p>}</fieldset>}
-      {/* Long reviews (13 platforms) pushed these buttons far below the fold: keep them in view while scrolling. */}
-      <div role="region" aria-label="Duyệt nội dung" className="sticky bottom-0 z-20 -mx-5 -mb-5 flex flex-wrap items-center gap-2 border-t border-indigo-100 bg-indigo-50/95 px-3 py-2 sm:px-5 sm:py-3 shadow-[0_-6px_16px_-12px_rgba(15,23,42,0.35)] backdrop-blur">
+      {/* Long reviews (13 platforms) pushed these buttons far below the fold: keep them in view while scrolling.
+          Below 1024px it sticks just above the bottom bar instead of behind it. */}
+      <div role="region" aria-label="Duyệt nội dung" className="sticky bottom-[calc(4rem+1px+env(safe-area-inset-bottom))] z-20 lg:bottom-0 -mx-5 -mb-5 flex flex-wrap items-center gap-2 border-t border-indigo-100 bg-indigo-50/95 px-3 py-2 sm:px-5 sm:py-3 shadow-[0_-6px_16px_-12px_rgba(15,23,42,0.35)] backdrop-blur">
       {/* This bar acts on every post of the run; each post's own decision is at the end of its card. */}
       <div className="mr-auto min-w-0"><p className="text-xs font-bold text-indigo-900">Cả lượt · {items.length} bài</p><p className="hidden text-xs text-slate-600 sm:block">{perPost ? `${pendingCount} chờ duyệt${readyCount < pendingCount ? ` (${pendingCount - readyCount} đang tạo ảnh)` : ""}${awaitingApproval ? ` · ${awaitingApproval} chờ AI duyệt cuối` : ""} · ${items.filter((variant) => variant.status === "APPROVED").length} đã duyệt · ${items.filter((variant) => variant.status === "REJECTED").length} từ chối · ` : ""}{items.length} kênh{items.some((variant) => variant.recommended === false) ? ` · ${items.filter((variant) => variant.recommended === false).length} kênh AI đề nghị kiểm tra` : ""}</p></div>
       <Button size="sm" variant="secondary" className={perPost ? "hidden sm:inline-flex" : undefined} disabled={!ready} onClick={() => setScheduleOpen(true)}><CalendarClock className="size-4" />{perPost ? "Hẹn lịch bài còn chờ" : "Hẹn lịch đăng"}</Button>
@@ -435,7 +437,7 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
             setMinScoreText(event.target.value);
             if (/^(?:[1-9]|10)$/.test(event.target.value.trim())) { const score = normalizeMinScore(event.target.value); setMinScore(score); saveApproveMinScore(score); }
           }} />
-        <Button size="sm" variant="secondary" disabled={busy || !scoredReady.length || emptyEdit} loading={scoredRunning} onClick={() => void approveScored()}><Star className="size-4" />Duyệt & đăng bài từ {minScore} điểm ({scoredReady.length})</Button>
+        <Button size="sm" variant="secondary" className="max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-[13px]" disabled={busy || !scoredReady.length || emptyEdit} loading={scoredRunning} onClick={() => void approveScored()}><Star className="size-4" />Duyệt & đăng bài từ {minScore} điểm ({scoredReady.length})</Button>
       </div>}
       <Button size="sm" disabled={!ready} loading={review.isPending} onClick={() => void act("approve")}><Check className="size-4" />{perPost ? `Duyệt & đăng bài đã xong (${approvableCount})` : "Duyệt đăng ngay"}</Button>
       <Button size="sm" variant="ghost" className={perPost ? "hidden sm:inline-flex" : undefined} disabled={busy || (perPost ? !pendingCount : generating)} onClick={() => void act("reject")}><X className="size-4" />{perPost ? "Từ chối bài còn chờ" : "Từ chối"}</Button>

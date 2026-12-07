@@ -10,7 +10,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const dark = theme === "dark";
   const label = dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
   return <button type="button" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={label} title={label}
-    className={cn("grid size-10 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-foreground", className)}>
+    className={cn("grid size-10 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-foreground max-sm:size-11", className)}>
     {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
   </button>;
 }

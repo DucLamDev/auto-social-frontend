@@ -1,11 +1,13 @@
 "use client";
 
 import { Power, PowerOff, TestTube2, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PHONE_QUERY } from "@/hooks/use-media-query";
 import { useInvalidate } from "@/hooks/use-resources";
+import { playClosing } from "@/lib/overlay";
 import { resourcesService } from "@/services/resources.service";
 import type { PlatformAccount } from "@/types/domain";
 import { accountNames, runForEach } from "./account-bulk";
@@ -21,6 +23,9 @@ const canSwitchOn = (account: PlatformAccount) => !isChromeBound(account) || isE
 /** Same rule as the row "Test" button: a Playwright account needs a saved session first. */
 const canTest = (account: PlatformAccount) => isChromeBound(account) || isExtensionAccount(account)
   || account.platform?.mode !== "BROWSER_ASSISTED" || account.browserSessionConfigured === true;
+
+/** Phones: each action is a column (icon over a short label) in the bar that floats above the bottom bar. */
+const phoneAction = "max-md:h-14 max-md:flex-col max-md:gap-1 max-md:border-0 max-md:bg-transparent max-md:px-1 max-md:text-[11px] max-md:hover:bg-slate-100";
 
 function failureText(failed: Array<{ item: PlatformAccount; error: unknown }>) {
   return failed.slice(0, 3).map(({ item, error }) => `${item.name}: ${errorText(error)}`).join("; ")
@@ -85,14 +90,22 @@ export function AccountBulkBar({ selected, onClear, onDelete }: { selected: Plat
     if (failed.length) toast.error(`${failed.length} tài khoản chưa ${enabled ? "bật" : "tắt"} được: ${failureText(failed)}`, { duration: 15_000 });
   });
 
-  return <div role="toolbar" aria-label="Thao tác với tài khoản đã chọn" className="flex flex-wrap items-center gap-2 border-b border-border bg-indigo-50/60 px-4 py-2.5">
-    <span className="text-sm font-semibold text-indigo-950">Đã chọn {selected.length} tài khoản</span>
-    <div className="flex flex-wrap gap-1 sm:ml-auto">
-      <Button size="sm" variant="secondary" loading={busy === "test"} disabled={Boolean(busy)} onClick={() => void test()}><TestTube2 className="size-4" />Kiểm tra</Button>
-      <Button size="sm" variant="secondary" loading={busy === "on"} disabled={Boolean(busy)} onClick={() => void switchTo(true)}><Power className="size-4" />Bật</Button>
-      <Button size="sm" variant="secondary" loading={busy === "off"} disabled={Boolean(busy)} onClick={() => void switchTo(false)}><PowerOff className="size-4" />Tắt</Button>
-      <Button size="sm" variant="danger" disabled={Boolean(busy)} onClick={() => onDelete(selected)}><Trash2 className="size-4" />Xoá</Button>
-      <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={onClear}><X className="size-4" />Bỏ chọn</Button>
+  // Desktop: the bar sits at the top of the list. Phones: it floats above the bottom bar, in thumb reach, rises in
+  // and slides away when the selection is cleared (played on a copy, see playClosing).
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = bar.current;
+    return () => { if (node && window.matchMedia?.(PHONE_QUERY)?.matches) playClosing(node, 0, 160); };
+  }, []);
+
+  return <div ref={bar} role="toolbar" aria-label="Thao tác với tài khoản đã chọn" className="rise-in flex flex-wrap items-center gap-2 border-b border-border bg-indigo-50/60 px-4 py-2.5 max-md:fixed max-md:inset-x-3 max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:block max-md:rounded-2xl max-md:border max-md:bg-white max-md:p-2 max-md:shadow-[0_16px_40px_-12px_rgb(15_23_42/0.35)]">
+    <span className="text-sm font-semibold text-indigo-950 max-md:block max-md:px-2 max-md:pb-1 max-md:pt-0.5 max-md:text-[13px]">Đã chọn {selected.length} tài khoản</span>
+    <div className="flex flex-wrap gap-1 sm:ml-auto max-md:grid max-md:grid-cols-5">
+      <Button size="sm" variant="secondary" className={phoneAction} loading={busy === "test"} disabled={Boolean(busy)} onClick={() => void test()}><TestTube2 className="size-4" />Kiểm tra</Button>
+      <Button size="sm" variant="secondary" className={phoneAction} loading={busy === "on"} disabled={Boolean(busy)} onClick={() => void switchTo(true)}><Power className="size-4" />Bật</Button>
+      <Button size="sm" variant="secondary" className={phoneAction} loading={busy === "off"} disabled={Boolean(busy)} onClick={() => void switchTo(false)}><PowerOff className="size-4" />Tắt</Button>
+      <Button size="sm" variant="danger" className={phoneAction} disabled={Boolean(busy)} onClick={() => onDelete(selected)}><Trash2 className="size-4" />Xoá</Button>
+      <Button size="sm" variant="ghost" className={phoneAction} disabled={Boolean(busy)} onClick={onClear}><X className="size-4" />Bỏ chọn</Button>
     </div>
   </div>;
 }

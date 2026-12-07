@@ -81,5 +81,6 @@ export function PlatformMark({ slug, name, size = "md" }: { slug?: string; name:
       <svg viewBox="0 0 24 24" fill="currentColor" className="size-[55%]" focusable="false"><path d={brand.path} /></svg>
     </span>;
   }
-  return <span aria-hidden className={cn(box, "bg-gradient-to-br font-black text-white", colors[key] ?? "from-slate-500 to-slate-700")}>{name.slice(0, key === "wordpress" ? 2 : 1).toUpperCase()}</span>;
+  // palette-fixed: the dark theme inverts slate, which would put white letters on a light grey tile.
+  return <span aria-hidden className={cn(box, "palette-fixed bg-gradient-to-br font-black text-white", colors[key] ?? "from-slate-500 to-slate-700")}>{name.slice(0, key === "wordpress" ? 2 : 1).toUpperCase()}</span>;
 }

@@ -132,22 +132,23 @@ export function ExtensionPanel() {
   const online = items.filter((device) => isDeviceOnline(device)).length;
   return <Card className="mb-5 p-4">
     <div className="flex flex-wrap items-start gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><Puzzle className="size-5" /></span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600 max-sm:hidden"><Puzzle className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold">Tiện ích Chrome · nhiều tài khoản, mỗi tài khoản một phiên</p>
-        <p className="mt-0.5 text-xs leading-5 text-muted">Gán từng account với đúng hồ sơ Chrome trong Phiên Chrome / 2FA. Có thể tự đăng nhập và điền TOTP bằng thông tin bạn cấu hình, lưu mã hóa.</p>
-        <p className="mt-1 text-xs leading-5 text-muted">Sau khi ghép nối và cấp quyền, bạn chỉ cần duyệt bài và khởi chạy chiến dịch trên web. Giữ Chrome mở; tiện ích tự nhận bài khoảng mỗi 30 giây và đăng khi bật Tự bấm Đăng.</p>
+        {/* Phones keep the state and the pairing button; the set-up explanation is read on a computer. */}
+        <p className="mt-0.5 text-xs leading-5 text-muted max-sm:hidden">Gán từng account với đúng hồ sơ Chrome trong Phiên Chrome / 2FA. Có thể tự đăng nhập và điền TOTP bằng thông tin bạn cấu hình, lưu mã hóa.</p>
+        <p className="mt-1 text-xs leading-5 text-muted max-sm:hidden">Sau khi ghép nối và cấp quyền, bạn chỉ cần duyệt bài và khởi chạy chiến dịch trên web. Giữ Chrome mở; tiện ích tự nhận bài khoảng mỗi 30 giây và đăng khi bật Tự bấm Đăng.</p>
         {devices.isPending ? <p className="mt-2 text-xs text-muted">Đang tải…</p> : items.length === 0 ? <p className="mt-2 text-xs font-semibold text-amber-700">Chưa ghép nối Chrome nào.</p> : <ul className="mt-2 flex flex-wrap gap-2">{items.map((device) => {
           const isOnline = isDeviceOnline(device);
-          return <li key={device.id} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
+          return <li key={device.id} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:rounded-xl max-sm:py-0 max-sm:pr-0">
             <span className={`size-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-slate-300"}`} aria-hidden />
-            <span className="font-semibold">{device.name}</span>
-            <span className="text-muted">{isOnline ? "đang chạy" : device.lastSeenAt ? `thấy ${fromNow(device.lastSeenAt)}` : "chưa kết nối"}</span>
-            <PermissionGate allow={["ADMIN"]}><button type="button" className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-red-50 hover:text-danger" aria-label={`Thu hồi ${device.name}`} onClick={() => setRevokeTarget(device)}><Trash2 className="size-3.5" /></button></PermissionGate>
+            <span className="font-semibold max-sm:min-w-0 max-sm:truncate">{device.name}</span>
+            <span className="text-muted max-sm:ml-auto max-sm:shrink-0">{isOnline ? "đang chạy" : device.lastSeenAt ? `thấy ${fromNow(device.lastSeenAt)}` : "chưa kết nối"}</span>
+            <PermissionGate allow={["ADMIN"]}><button type="button" className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-red-50 hover:text-danger max-sm:size-11 max-sm:rounded-xl max-sm:text-slate-500" aria-label={`Thu hồi ${device.name}`} onClick={() => setRevokeTarget(device)}><Trash2 className="size-3.5" /></button></PermissionGate>
           </li>;
         })}</ul>}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
         {items.length > 0 && <span className={`text-xs font-semibold ${online ? "text-emerald-700" : "text-amber-700"}`}>{online ? `${online}/${items.length} đang chạy` : "Không có Chrome nào đang chạy"}</span>}
         <PermissionGate allow={["ADMIN"]}><Button size="sm" variant="secondary" onClick={() => setPairing(true)}><Plus className="size-4" />Ghép nối Chrome</Button></PermissionGate>
       </div>
