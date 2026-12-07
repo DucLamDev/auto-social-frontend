@@ -18,6 +18,7 @@ import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { Table, TableWrap, Td, Th } from "@/components/ui/table";
 import { StatusFilter, Toolbar } from "@/components/ui/toolbar";
+import { useIsPhone } from "@/hooks/use-media-query";
 import { useAccounts, useAiImageStatus, useAiProviders, useAiRoles, useCampaigns, useContents, usePlatforms, useResourceMutation, useVariants } from "@/hooks/use-resources";
 import { formatDate } from "@/lib/utils";
 import { campaignSchema, type AutomationCampaignInput, type CampaignInput } from "@/schemas/campaign";
@@ -42,6 +43,7 @@ export function CampaignsView({ initialAutomationOpen = false, initialChannel }:
   const [publishTarget, setPublishTarget] = useState<{ id: string; name: string; targets: number } | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const isPhone = useIsPhone();
   const query = useCampaigns({ limit: 100, search: search || undefined, status: status || undefined });
   const contents = useContents({ limit: 100 });
   const accounts = useAccounts({ limit: 100 });
@@ -205,7 +207,24 @@ export function CampaignsView({ initialAutomationOpen = false, initialChannel }:
     />
     <Card className="overflow-hidden">
       <Toolbar search={search} onSearch={setSearch} searchPlaceholder="Tìm chiến dịch…" filters={<StatusFilter value={status} onChange={setStatus} />} />
-      {query.isPending ? <div className="p-5"><TableSkeleton /></div> : query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !query.data.items.length ? <EmptyState title="Chưa có chiến dịch" description="Nhập mô tả, chọn kênh và để AI tự tạo rồi đăng nội dung cho bạn." action={<PermissionGate allow={["ADMIN", "EDITOR"]}><Button onClick={openAutomation}><Sparkles className="size-4" />Tạo chiến dịch tự động</Button></PermissionGate>} /> : <TableWrap><Table><thead><tr><Th>Chiến dịch / nội dung</Th><Th>Trạng thái</Th><Th>Tiến độ</Th><Th>Lịch chạy</Th><Th className="text-right">Thao tác</Th></tr></thead><tbody>{query.data.items.map((campaign) => {
+      {query.isPending ? <div className="p-5"><TableSkeleton /></div> : query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : !query.data.items.length ? <EmptyState title="Chưa có chiến dịch" description="Nhập mô tả, chọn kênh và để AI tự tạo rồi đăng nội dung cho bạn." action={<PermissionGate allow={["ADMIN", "EDITOR"]}><Button onClick={openAutomation}><Sparkles className="size-4" />Tạo chiến dịch tự động</Button></PermissionGate>} /> : isPhone ? <ul aria-label="Chiến dịch" className="divide-y divide-border">{query.data.items.map((campaign) => {
+        const progress = campaign.targetsCount ? Math.round(((campaign.publishedCount ?? 0) / campaign.targetsCount) * 100) : 0;
+        // Only the counts that are not zero; colours a step darker than the table's so 12px text stays readable.
+        const counts = [[campaign.failedCount, "lỗi", "text-red-700"], [campaign.needsActionCount, "cần thao tác", "text-amber-700"], [campaign.activeCount, "đang chạy", "text-sky-700"]] as const;
+        return <li key={campaign.id} className="flex gap-3 px-4 py-3.5">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-primary"><Send className="size-4" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2"><p className="min-w-0 line-clamp-2 text-sm font-semibold leading-5 text-foreground">{campaign.name}</p><span className="shrink-0"><Badge value={campaign.status} /></span></div>
+            {/* Campaigns made by the automation are named after their content: say it once. */}
+            {campaign.content?.title && campaign.content.title !== campaign.name && <p className="mt-0.5 truncate text-xs text-slate-600">{campaign.content.title}</p>}
+            <div className="mt-2 flex items-center gap-2.5"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Tiến độ ${campaign.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div><span className="shrink-0 text-xs font-medium tabular-nums text-slate-600">{campaign.publishedCount ?? 0}/{campaign.targetsCount ?? 0} đã đăng</span></div>
+            {counts.some(([count]) => (count ?? 0) > 0) && <p className="mt-1 flex flex-wrap gap-x-3 text-xs font-medium">{counts.map(([count, label, color]) => (count ?? 0) > 0 && <span key={label} className={color}>{count} {label}</span>)}</p>}
+            {/* Only a set time is worth a line; "Xuất bản thủ công" on every unscheduled row said the same thing many times. */}
+            {campaign.scheduledAt && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><CalendarClock aria-hidden className="size-3.5 shrink-0" />Lên lịch {formatDate(campaign.scheduledAt)}</p>}
+            <PermissionGate allow={["ADMIN", "EDITOR"]}>{campaign.status === "DRAFT" && (campaign.targetsCount ?? 0) > 0 && <div className="-ml-2 mt-1.5"><Button variant="ghost" size="sm" onClick={() => setPublishTarget({ id: campaign.id, name: campaign.name, targets: campaign.targetsCount ?? 0 })}><Play className="size-4" />Publish</Button></div>}</PermissionGate>
+          </div>
+        </li>;
+      })}</ul> : <TableWrap><Table><thead><tr><Th>Chiến dịch / nội dung</Th><Th>Trạng thái</Th><Th>Tiến độ</Th><Th>Lịch chạy</Th><Th className="text-right">Thao tác</Th></tr></thead><tbody>{query.data.items.map((campaign) => {
         const progress = campaign.targetsCount ? Math.round(((campaign.publishedCount ?? 0) / campaign.targetsCount) * 100) : 0;
         return <tr key={campaign.id} className="hover:bg-slate-50/70">
           <Td><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-indigo-50 text-primary"><Send className="size-4" /></span><div><p className="font-bold text-foreground">{campaign.name}</p><p className="mt-0.5 max-w-sm truncate text-xs text-muted">{campaign.content?.title ?? "—"}</p></div></div></Td>

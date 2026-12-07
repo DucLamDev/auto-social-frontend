@@ -14,6 +14,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 });
 /** `id`: for the field's aria-describedby while the error shows. */
 export function FieldError({ children, id }: { children?: React.ReactNode; id?: string }) { return children ? <p id={id} role="alert" className="mt-1.5 text-xs font-medium text-danger">{children}</p> : null; }
+/** The track is drawn inside the button so that on phones (below 640px) the button can be 44px tall for a finger while the switch looks the same. */
 export function Switch({ checked, onChange, disabled, label }: { checked: boolean; onChange?: (checked: boolean) => void; disabled?: boolean; label?: string }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange?.(!checked)} className={cn("relative h-6 w-11 rounded-full transition", checked ? "bg-primary" : "bg-slate-300", disabled && "opacity-50")}><span className={cn("absolute top-1 size-4 rounded-full bg-[#fff] shadow-sm transition-all", checked ? "left-6" : "left-1")} /></button>;
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange?.(!checked)} className={cn("relative h-6 w-11 rounded-full max-sm:h-11", disabled && "opacity-50")}>
+    <span aria-hidden className={cn("absolute inset-x-0 top-1/2 h-6 -translate-y-1/2 rounded-full transition motion-reduce:transition-none", checked ? "bg-primary" : "bg-slate-300")} />
+    <span aria-hidden className={cn("absolute top-1/2 size-4 -translate-y-1/2 rounded-full bg-[#fff] shadow-sm transition-all motion-reduce:transition-none", checked ? "left-6" : "left-1")} />
+  </button>;
 }

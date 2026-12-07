@@ -70,7 +70,7 @@ export function glyphColor(hex: string) {
 export function PlatformMark({ slug, name, size = "md" }: { slug?: string; name: string; size?: "xs" | "sm" | "md" | "lg" }) {
   const key = platformKey(slug || name);
   const brand = platformBrand(slug, name);
-  const box = cn("grid shrink-0 place-items-center shadow-sm", size === "xs" ? "size-6 rounded-lg text-[9px]" : "rounded-xl", size === "sm" && "size-8 text-[10px]", size === "md" && "size-10 text-xs", size === "lg" && "size-12 text-sm");
+  const box = cn("grid shrink-0 place-items-center shadow-sm", size === "xs" ? "size-6 rounded-lg text-[9px]" : "rounded-xl", size === "sm" && "size-8 text-[10px] max-sm:text-xs", size === "md" && "size-10 text-xs", size === "lg" && "size-12 text-sm");
   const logoUrl = brand ? undefined : platformLogoUrl(slug, name);
   if (logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element -- small static file, no resizing needed

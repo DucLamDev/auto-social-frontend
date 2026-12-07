@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pretendPhone } from "@/test/phone";
 import type { PublishedPost } from "@/types/domain";
 import { PublishedPostsView } from "./published-posts-view";
 
@@ -82,5 +83,32 @@ describe("Published post history", () => {
     expect(screen.queryByText("Chưa có bài đăng thành công")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     expect(mocks.refetch).toHaveBeenCalledOnce();
+  });
+
+  describe("on a phone", () => {
+    let restore: () => void;
+    beforeEach(() => { restore = pretendPhone(); });
+    afterEach(() => restore());
+
+    it("lists each post as a row that still opens and copies the exact link", async () => {
+      render(<PublishedPostsView />);
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const row = within(screen.getByRole("list", { name: "Bài đã đăng" })).getByRole("listitem");
+      expect(within(row).getByText("NGINX · NGINX vpsttt")).toBeInTheDocument();
+      expect(within(row).getByText(/· Kiến thức web$/)).toBeInTheDocument();
+      expect(within(row).getByRole("link", { name: "Mở bài: Hướng dẫn NGINX" })).toHaveAttribute("href", post.url);
+      fireEvent.click(within(row).getByRole("button", { name: "Sao chép link: Hướng dẫn NGINX" }));
+      await waitFor(() => expect(mocks.copy).toHaveBeenCalledWith(post.url));
+      // The refresh button is an icon there but keeps its name.
+      fireEvent.click(screen.getByRole("button", { name: "Làm mới" }));
+      expect(mocks.refetch).toHaveBeenCalledOnce();
+    });
+
+    it("never offers a link the platform did not give", () => {
+      mocks.usePublishedPosts.mockReturnValue(queryResult([{ ...post, url: "javascript:alert(1)" }]));
+      render(<PublishedPostsView />);
+      expect(screen.queryByRole("link", { name: /Mở bài:/ })).not.toBeInTheDocument();
+      expect(screen.getByText("Đã đăng, chưa có link hợp lệ từ nền tảng.")).toBeInTheDocument();
+    });
   });
 });
