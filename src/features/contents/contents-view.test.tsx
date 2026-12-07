@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { pretendPhone } from "@/test/phone";
 import { ContentsView } from "./contents-view";
 
 vi.mock("@/hooks/use-resources", () => ({
@@ -16,5 +17,17 @@ describe("ContentsView", () => {
     render(<ContentsView />);
     expect(screen.getByRole("link", { name: "Giới thiệu sản phẩm" })).toHaveAttribute("href", "/studio/content-1");
     expect(screen.getByRole("link", { name: /Mở Studio/ })).toHaveAttribute("href", "/studio/content-1");
+  });
+
+  it("on a phone, lists items as rows that each open Studio", () => {
+    const restore = pretendPhone();
+    try {
+      render(<ContentsView />);
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      const row = within(screen.getByRole("list", { name: "Thư viện nội dung" })).getByRole("link");
+      expect(row).toHaveAttribute("href", "/studio/content-1");
+      expect(row).toHaveTextContent("Giới thiệu sản phẩm");
+      expect(row).toHaveTextContent("13 biến thể");
+    } finally { restore(); }
   });
 });

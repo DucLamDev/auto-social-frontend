@@ -3,6 +3,22 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.43.0 · 07/12/2026
+### Tính năng
+- Giao diện điện thoại cho các trang còn lại; máy tính giữ nguyên bảng như cũ
+  - Bài đã đăng, Chiến dịch, Thư viện nội dung, Nguồn nội dung (cả tab Bài đã crawl) và Nhật ký (Publish logs, Audit
+    logs): hết bảng phải kéo ngang. Mỗi mục một dòng gồm logo hoặc biểu tượng, tiêu đề, trạng thái, thời gian và nút
+    thao tác của mục đó. Thư viện: bấm cả dòng để mở Studio. Chiến dịch: có thanh tiến độ, chỉ hiện số lỗi / cần thao
+    tác / đang chạy khi khác 0, giờ chạy chỉ hiện khi đã lên lịch.
+  - Lịch xuất bản, chế độ Tháng: mỗi ngày hiện số bài đã lên lịch, chạm vào ngày để mở danh sách bài của ngày đó. Chế độ
+    Tuần / Ngày: tên ngày gọn thành một dải ngay trên các bài.
+  - Nút chuyển tab (Nguồn / Bài đã crawl, Publish logs / Audit logs, Ngày / Tuần / Tháng), tiêu đề từng mục Hướng dẫn API
+    và mọi công tắc bật / tắt cao 44px cho dễ chạm (công tắc nhìn vẫn như cũ). Chữ dưới 12px ở Prompt, Studio, Cài đặt
+    và chữ trong ô logo nền tảng nâng lên 12px.
+### Sửa lỗi
+- Lịch xuất bản, chế độ Ngày: trước đây luôn trống vì chỉ hỏi những bài lên lịch đúng thời điểm đang xem; nay lấy cả
+  ngày (00:00 đến 23:59). Sửa cả trên máy tính.
+
 ## 1.42.0 · 07/12/2026
 ### Tính năng
 - Bản giao diện riêng cho điện thoại; máy tính giữ nguyên như cũ

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pretendPhone } from "@/test/phone";
 import { CampaignsView } from "./campaigns-view";
 
 const mocks = vi.hoisted(() => ({
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   accountItems: [] as Array<Record<string, unknown>>,
   platformItems: [] as Array<Record<string, unknown>>,
+  campaignItems: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
@@ -31,7 +33,7 @@ vi.mock("@/hooks/use-resources", () => ({
   }),
   useAiImageStatus: () => ({ data: { configured: true, model: "vpsttt-image" }, isPending: false }),
   useAiRoles: () => ({ data: null, isPending: false }),
-  useCampaigns: () => ({ data: { items: [] }, isPending: false, isError: false, error: null }),
+  useCampaigns: () => ({ data: { items: mocks.campaignItems }, isPending: false, isError: false, error: null }),
   useContents: () => ({ data: { items: [] }, isPending: false, isError: false, error: null }),
   usePlatforms: () => ({
     data: { items: mocks.platformItems },
@@ -159,5 +161,32 @@ describe("CampaignsView automation media retries", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Tự đăng bài AI chấm đạt, không cần duyệt" }));
     fireEvent.click(screen.getByRole("button", { name: "Tạo bằng AI chạy ngầm" }));
     await waitFor(() => expect(mocks.automateCampaign).toHaveBeenCalledWith(expect.objectContaining({ autoPublish: true, publishImmediately: false }), expect.any(String)));
+  });
+});
+
+describe("CampaignsView on a phone", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = pretendPhone();
+    mocks.campaignItems = [
+      { id: "c1", name: "Uptime Kuma", content: { id: "ct1", title: "Uptime Kuma" }, status: "PARTIAL", targetsCount: 4, publishedCount: 3, failedCount: 1, needsActionCount: 0, activeCount: 0, scheduledAt: null, createdAt: "2026-12-01T00:00:00Z" },
+      { id: "c2", name: "Ra mắt tháng 12", content: { id: "ct2", title: "Giới thiệu VPS mới" }, status: "DRAFT", targetsCount: 2, publishedCount: 0, failedCount: 0, needsActionCount: 0, activeCount: 0, scheduledAt: null, createdAt: "2026-12-01T00:00:00Z" },
+    ];
+  });
+  afterEach(() => { restore(); mocks.campaignItems = []; });
+
+  it("lists campaigns as rows with progress, only the counts that matter, and Publish for drafts", () => {
+    render(<CampaignsView />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [partial, draft] = within(screen.getByRole("list", { name: "Chiến dịch" })).getAllByRole("listitem");
+    // Named after its content: the title is said once; counts at zero are left out.
+    expect(within(partial!).getAllByText("Uptime Kuma")).toHaveLength(1);
+    expect(within(partial!).getByText("1 lỗi")).toBeInTheDocument();
+    expect(within(partial!).queryByText(/cần thao tác|đang chạy/)).not.toBeInTheDocument();
+    expect(within(partial!).getByRole("progressbar", { name: "Tiến độ Uptime Kuma" })).toHaveAttribute("aria-valuenow", "75");
+    expect(within(partial!).queryByRole("button", { name: /Publish/ })).not.toBeInTheDocument();
+    expect(within(draft!).getByText("Giới thiệu VPS mới")).toBeInTheDocument();
+    fireEvent.click(within(draft!).getByRole("button", { name: /Publish/ }));
+    expect(screen.getByRole("dialog", { name: "Xác nhận kích hoạt chiến dịch" })).toBeInTheDocument();
   });
 });
