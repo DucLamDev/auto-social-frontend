@@ -46,17 +46,18 @@ export function ContentStatusBar({ campaigns, variantCount, value, onChange }: {
     <div role="img" aria-label={total ? `${total} lượt nội dung: ${summary || "chưa có trạng thái"}` : "Chưa có lượt nội dung nào"} className="mt-3 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-slate-100">
       {segments.map((step) => <span key={step.value} title={`${step.label}: ${counts.get(step.value)}`} className={cn("h-full transition-[width] duration-500 motion-reduce:transition-none", step.bar)} style={{ width: `${((counts.get(step.value) ?? 0) / total) * 100}%` }} />)}
     </div>
-    <div role="tablist" aria-label="Trạng thái nội dung AI" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+    {/* Phones: one row of pills that scrolls sideways; wider screens: a grid of tiles. */}
+    <div role="tablist" aria-label="Trạng thái nội dung AI" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 max-sm:relative sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 xl:grid-cols-6">
       {tabs.map((tab) => {
         const active = value === tab.value;
         const Icon = tab.icon;
         return <button key={tab.value} type="button" role="tab" aria-selected={active} onClick={() => onChange(tab.value)}
-          className={cn("flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:h-auto sm:min-h-14 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2",
             active ? "border-primary bg-primary-soft shadow-sm" : "border-border bg-white hover:border-slate-300 hover:bg-slate-50")}>
-          <span aria-hidden className={cn("grid size-8 shrink-0 place-items-center rounded-lg", tab.tone)}><Icon className={cn("size-4", tab.value === "PROCESSING" && tab.count > 0 && "motion-safe:animate-spin")} /></span>
-          <span className="min-w-0">
-            <span className={cn("block truncate text-xs font-semibold", active ? "text-primary" : "text-slate-600")}>{tab.label}</span>{" "}
-            <span className={cn("block text-lg font-bold leading-6 tabular-nums", active ? "text-primary" : "text-foreground")}>{tab.count}</span>
+          <span aria-hidden className={cn("grid size-8 shrink-0 place-items-center rounded-full sm:rounded-lg", tab.tone)}><Icon className={cn("size-4", tab.value === "PROCESSING" && tab.count > 0 && "motion-safe:animate-spin")} /></span>
+          <span className="flex min-w-0 items-baseline gap-1.5 sm:block">
+            <span className={cn("block truncate text-[13px] font-semibold sm:text-xs", active ? "text-primary" : "text-slate-600")}>{tab.label}</span>{" "}
+            <span className={cn("block text-[13px] font-bold tabular-nums sm:text-lg sm:leading-6", active ? "text-primary" : "text-foreground")}>{tab.count}</span>
           </span>
         </button>;
       })}

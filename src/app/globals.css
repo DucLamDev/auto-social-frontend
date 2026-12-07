@@ -19,14 +19,58 @@
 * { box-sizing: border-box; }
 html { color-scheme: light; }
 body { min-height: 100vh; margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-feature-settings: "cv02", "cv03", "cv04", "cv11"; }
-button, input, textarea, select { font: inherit; }
+/*
+ * Below 1024px (phones, tablets) the text-* / font-* utilities on buttons and fields apply as designed: the rule sits
+ * in the base layer. From 1024px it stays unlayered, so desktop keeps the look it always had (it overrides them).
+ */
+@layer base { button, input, textarea, select { font: inherit; } }
+@media (min-width: 1024px) { button, input, textarea, select { font: inherit; } }
+/* Phones: fields stay at 16px, otherwise iOS Safari zooms the page in when one is focused. */
+@media (max-width: 767.98px) { input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px; } }
 button, a { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #dcdcff; color: #27286e; }
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.animate-enter { animation: enter .35s ease both; }
-.animate-enter-delay { animation: enter .35s .08s ease both; }
+/*
+ * "backwards", not "both": a transform kept after the animation would make the page the containing block of its
+ * position: fixed children (the selection bar floating above the phone bottom bar would be placed inside the page).
+ */
+.animate-enter { animation: enter .35s ease backwards; }
+.animate-enter-delay { animation: enter .35s .08s ease backwards; }
 .text-balance { text-wrap: balance; }
+/*
+ * Rows of chips or buttons that scroll sideways on a phone: no scrollbar, the cut-off item shows there is more.
+ * Give the row `relative` too, or an absolutely placed child (an sr-only label) escapes it and widens the page.
+ */
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+/*
+ * Overlays (Modal, the phone menu): a sheet sliding up from the bottom on phones, a small pop on wider screens.
+ * Both directions animate; [data-closing] marks the copy that plays the way out (playClosing in lib/overlay.ts).
+ */
+@keyframes overlay-fade-in { from { opacity: 0; } }
+@keyframes overlay-fade-out { to { opacity: 0; } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes pop-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes rise-out { to { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .overlay-backdrop { animation: overlay-fade-in .22s ease both; }
+  .overlay-backdrop[data-closing] { animation: overlay-fade-out .18s ease both; }
+  .overlay-panel { animation: sheet-in .24s cubic-bezier(.2, .7, .2, 1) both; }
+  .overlay-panel[data-closing] { animation: sheet-out .18s ease-in both; }
+  @media (min-width: 640px) {
+    .overlay-panel { animation-name: pop-in; animation-duration: .2s; }
+    .overlay-panel[data-closing] { animation-name: pop-out; animation-duration: .16s; }
+  }
+  /* Phones: a bar floating above the bottom bar (the account selection bar) rises in and slides away. */
+  @media (max-width: 767.98px) {
+    .rise-in { animation: rise-in .2s ease both; }
+    .rise-in[data-closing] { animation: rise-out .16s ease-in both; }
+  }
+}
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { background: #cbd3e1; border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
 ::-webkit-scrollbar-track { background: transparent; }

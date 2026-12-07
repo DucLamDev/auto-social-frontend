@@ -33,9 +33,10 @@ export function ConfirmDialog({
         <AlertTriangle className="mt-0.5 size-5 shrink-0" />
         <p>Hành động chỉ được thực hiện sau khi bạn xác nhận tại đây.</p>
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>{cancelLabel}</Button>
-        <Button type="button" loading={busy} variant={danger ? "danger" : "primary"} onClick={() => void onConfirm()}>{confirmLabel}</Button>
+      {/* Phones: both buttons full width, the confirm one on top in thumb reach. */}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="secondary" className="h-11 sm:h-10" disabled={busy} onClick={onClose}>{cancelLabel}</Button>
+        <Button type="button" className="h-11 sm:h-10" loading={busy} variant={danger ? "danger" : "primary"} onClick={() => void onConfirm()}>{confirmLabel}</Button>
       </div>
     </div>
   </Modal>;
