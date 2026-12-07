@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, className }
   if (!open || typeof document === "undefined") return null;
   return createPortal(<div ref={root} className="overlay-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#020617]/45 backdrop-blur-[2px] sm:items-center sm:p-4" role="presentation" onMouseDown={(e) => { if (e.currentTarget === e.target) onClose(); }}>
     <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} onScroll={(e) => { scrollTop.current = e.currentTarget.scrollTop; }}
-      className={cn("overlay-panel max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl outline-none sm:rounded-2xl", className)}>
+      className={cn("overlay-panel max-h-[92dvh] w-full max-sm:max-h-[88dvh] max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl outline-none sm:rounded-2xl", className)}>
       <div className="sticky top-0 z-10 border-b border-border bg-white px-5 pb-4 pt-2 sm:px-6 sm:py-5">
         <div aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-slate-300 sm:hidden" />
         <div className="flex items-start justify-between gap-4">

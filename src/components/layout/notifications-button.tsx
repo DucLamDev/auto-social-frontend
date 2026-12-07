@@ -22,7 +22,7 @@ export function NotificationsButton() {
 
   return <>
     <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-label={`Thông báo: ${label}`} title={label}
-      className="relative grid size-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100">
+      className="relative grid size-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 max-sm:size-11">
       <Bell className="size-[18px]" />
       {attention > 0 && <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white">{attention > 99 ? "99+" : attention}</span>}
     </button>

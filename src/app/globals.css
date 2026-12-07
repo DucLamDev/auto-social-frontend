@@ -27,6 +27,16 @@ body { min-height: 100vh; margin: 0; background: var(--background); color: var(-
 @media (min-width: 1024px) { button, input, textarea, select { font: inherit; } }
 /* Phones: fields stay at 16px, otherwise iOS Safari zooms the page in when one is focused. */
 @media (max-width: 767.98px) { input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px; } }
+/*
+ * Phones: secondary text one step darker. #64748b only reaches 4.44:1 on the page background, where page
+ * descriptions sit without a card behind them; #586679 keeps 5.4:1 or more on every light surface.
+ */
+@media (max-width: 639.98px) { :root:not([data-theme="dark"]) { --muted: #586679; } }
+/*
+ * Below 1024px the top bar (56px) and the bottom bar (64px) stay on screen: keyboard focus and jumps scroll the
+ * target clear of both instead of leaving it underneath.
+ */
+@media (max-width: 1023.98px) { html { scroll-padding-top: 4rem; scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); } }
 button, a { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #dcdcff; color: #27286e; }
 @keyframes shimmer { 100% { transform: translateX(100%); } }

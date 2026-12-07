@@ -140,11 +140,11 @@ export function ExtensionPanel() {
         <p className="mt-1 text-xs leading-5 text-muted max-sm:hidden">Sau khi ghép nối và cấp quyền, bạn chỉ cần duyệt bài và khởi chạy chiến dịch trên web. Giữ Chrome mở; tiện ích tự nhận bài khoảng mỗi 30 giây và đăng khi bật Tự bấm Đăng.</p>
         {devices.isPending ? <p className="mt-2 text-xs text-muted">Đang tải…</p> : items.length === 0 ? <p className="mt-2 text-xs font-semibold text-amber-700">Chưa ghép nối Chrome nào.</p> : <ul className="mt-2 flex flex-wrap gap-2">{items.map((device) => {
           const isOnline = isDeviceOnline(device);
-          return <li key={device.id} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs max-sm:flex max-sm:w-full max-sm:rounded-xl max-sm:py-1.5 max-sm:pr-1">
+          return <li key={device.id} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:rounded-xl max-sm:py-0 max-sm:pr-0">
             <span className={`size-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-slate-300"}`} aria-hidden />
             <span className="font-semibold max-sm:min-w-0 max-sm:truncate">{device.name}</span>
             <span className="text-muted max-sm:ml-auto max-sm:shrink-0">{isOnline ? "đang chạy" : device.lastSeenAt ? `thấy ${fromNow(device.lastSeenAt)}` : "chưa kết nối"}</span>
-            <PermissionGate allow={["ADMIN"]}><button type="button" className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-red-50 hover:text-danger" aria-label={`Thu hồi ${device.name}`} onClick={() => setRevokeTarget(device)}><Trash2 className="size-3.5" /></button></PermissionGate>
+            <PermissionGate allow={["ADMIN"]}><button type="button" className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-red-50 hover:text-danger max-sm:size-11 max-sm:rounded-xl max-sm:text-slate-500" aria-label={`Thu hồi ${device.name}`} onClick={() => setRevokeTarget(device)}><Trash2 className="size-3.5" /></button></PermissionGate>
           </li>;
         })}</ul>}
       </div>
