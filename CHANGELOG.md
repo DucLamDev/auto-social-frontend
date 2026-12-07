@@ -3,6 +3,29 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.42.0 · 07/12/2026
+### Tính năng
+- Bản giao diện riêng cho điện thoại; máy tính giữ nguyên như cũ
+  - Dưới 1024px: thanh dưới 5 mục trong tầm ngón cái: Tổng quan, Duyệt bài, Xuất bản, Tài khoản và Menu. Menu mở ngăn
+    từ đáy chứa mọi trang còn lại theo nhóm như thanh bên máy tính, kèm tên người đăng nhập và nút Đăng xuất. Trên điện
+    thoại thanh trên chỉ còn logo, nút nền sáng / tối và chuông. Bấm bàn phím (Tab) thì ô đang chọn không bị thanh trên /
+    dưới che.
+  - Điện thoại: hộp thoại thành ngăn trượt từ đáy (cao tối đa 88% màn hình), mở / đóng có hiệu ứng ở mọi lối (nút Đóng,
+    Esc, bấm ra ngoài). Danh sách có bộ lọc thì gom bộ lọc vào nút "Lọc", nút hiện số bộ lọc đang dùng.
+  - Tài khoản: mỗi tài khoản một dòng (logo nền tảng, tên, username, trạng thái); bấm vào mở ngăn chi tiết có trạng thái,
+    kiểu kết nối, lần kiểm tra gần nhất, công tắc bật / tắt và các thao tác (quản trị có thêm Xoá tài khoản). Chọn nhiều
+    thì thanh Kiểm tra / Bật / Tắt / Xoá / Bỏ chọn nổi ngay trên thanh dưới. Khung Tiện ích Chrome và kiểm tra đăng nhập
+    chuyển xuống dưới danh sách để màn đầu thấy ngay các tài khoản.
+  - Xuất bản (cả Bài chờ duyệt): mỗi job một dòng gồm nền tảng · tài khoản, trạng thái, tiêu đề bài, thời gian, lần thử
+    và thao tác; tab trạng thái dùng tên tiếng Việt ngắn.
+  - Tổng quan: 6 ô số liệu gọn hai cột. Content đợi duyệt: nút của từng bài xếp lại vừa màn hình, thanh duyệt cả lượt
+    nằm ngay trên thanh dưới.
+  - Trên điện thoại mọi nút cao từ 44px; huy hiệu trạng thái, nhãn thanh dưới và chữ trong các dòng danh sách mới từ
+    12px; chữ phụ đậm hơn một chút (#586679) cho đủ tương phản trên nền trang.
+### Sửa lỗi
+- Ô logo bằng chữ (nền tảng chưa có logo) ở nền tối trước là chữ trắng trên nền xám nhạt, khó đọc; nay giữ nền xám đậm như
+  nền sáng (cả trên máy tính).
+
 ## 1.41.0 · 02/12/2026
 ### Tính năng
 - Content đợi duyệt hiện footer công ty mà hệ thống sẽ gắn cuối bài khi đăng (cần backend 1.38.0)

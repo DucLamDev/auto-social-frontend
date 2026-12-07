@@ -11,8 +11,8 @@ import { cn, initials } from "@/lib/utils";
 import { NAV_GROUPS, PHONE_TABS, isNavActive } from "./nav-items";
 import { useLogoutAndLeave } from "./use-logout-and-leave";
 
-const tabClass = "flex h-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
-const pillClass = "grid h-8 w-14 place-items-center rounded-full transition-colors";
+const tabClass = "flex h-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
+const pillClass = "grid h-8 w-14 place-items-center rounded-full transition-colors motion-reduce:transition-none";
 
 /**
  * Bottom bar of phones and tablets (below 1024px): the four daily pages in thumb reach, and Menu for the
