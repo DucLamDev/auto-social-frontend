@@ -3,6 +3,15 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.43.1 · 09/12/2026
+### Sửa lỗi
+- Tổng quan trên điện thoại: khung "Cần xử lý" không còn tràn khỏi màn hình
+  - **Lỗi:** tên tài khoản dài làm khung rộng hơn màn hình. Nút "Mở Tài khoản", nhãn "Cần kết nối lại" và số bài cần xử
+    lý bị cắt ở mép phải, cả trang phải kéo ngang (rộng 481px trên màn 375px).
+  - **Nay:** khung luôn vừa bề ngang màn hình, tên quá dài được rút gọn bằng dấu "…". Trên điện thoại, nhãn trạng thái của
+    tài khoản xuống dưới tên để tên và lời nhắc đủ chỗ. Dòng bài đăng bỏ nhãn trùng ý với tên dòng (ví dụ "Bài thất bại" /
+    "Thất bại"), chỉ giữ số đếm. Máy tính giữ nguyên như cũ.
+
 ## 1.43.0 · 07/12/2026
 ### Tính năng
 - Giao diện điện thoại cho các trang còn lại; máy tính giữ nguyên bảng như cũ
