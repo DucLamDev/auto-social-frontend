@@ -12,8 +12,9 @@ import type { AttentionAccount } from "@/services/resources.service";
 const sectionLabel = "text-[11px] font-bold uppercase tracking-wider text-slate-400 max-sm:text-xs max-sm:text-muted";
 const sectionLink = "text-xs font-semibold text-primary hover:underline max-sm:-mr-2 max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:px-2";
 
+// Phones: the status badge goes under the name, so the name and the hint keep the row's width.
 function AccountRow({ account, expiring }: { account: AttentionAccount; expiring?: boolean }) {
-  return <li className="flex items-center gap-3 px-5 py-3">
+  return <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 px-5 py-3 sm:flex">
     <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${expiring ? "bg-amber-50 text-amber-600" : "bg-red-50 text-red-600"}`}>{expiring ? <Clock3 className="size-4" /> : <KeyRound className="size-4" />}</span>
     <div className="min-w-0 flex-1">
       <p className="truncate text-xs font-bold">{account.platformName} · {account.name}</p>
@@ -21,7 +22,7 @@ function AccountRow({ account, expiring }: { account: AttentionAccount; expiring
         ? `Token hết hạn ${fromNow(account.expiresAt)}${account.autoRefresh ? " — tự gia hạn đang lỗi" : " — cần kết nối lại"}`
         : "Cần bấm Kết nối lại ở trang Tài khoản"}</p>
     </div>
-    {expiring ? <Badge value="EXPIRED" className="hidden sm:inline-flex" /> : <Badge value={account.status} />}
+    {expiring ? <Badge value="EXPIRED" className="hidden sm:inline-flex" /> : <Badge value={account.status} className="col-start-2 justify-self-start" />}
   </li>;
 }
 
@@ -47,7 +48,9 @@ export function AttentionBody({ data, variant = "card", onNavigate }: { data: At
   const accountCount = data.accounts.problems.length + data.accounts.expiringSoon.length;
   const modal = variant === "modal";
   const pad = modal ? "px-1" : "px-5";
-  return <div className={modal ? "space-y-5" : "grid border-t border-border lg:grid-cols-2"}>
+  // One column that shrinks with the screen (an implicit grid column grows to the longest
+  // one-line name and pushed the card past the phone's edge).
+  return <div className={modal ? "space-y-5" : "grid grid-cols-1 border-t border-border lg:grid-cols-2"}>
     <section aria-label="Tài khoản cần xử lý" className={modal ? "" : "border-border lg:border-r"}>
       <div className={`flex items-center justify-between ${pad} pb-1 ${modal ? "" : "pt-4 max-sm:pt-2"}`}><p className={sectionLabel}>Tài khoản ({accountCount})</p><Link href="/accounts" onClick={onNavigate} className={sectionLink}>Mở Tài khoản</Link></div>
       {accountCount ? <ul className={`divide-y divide-border ${modal ? "[&>li]:px-1" : ""}`}>
@@ -60,7 +63,8 @@ export function AttentionBody({ data, variant = "card", onNavigate }: { data: At
       {jobRows.length ? <ul className="divide-y divide-border">{jobRows.map(({ label, hint, value, icon: Icon, status }) => <li key={label} className={`flex items-center gap-3 ${pad} py-3`}>
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><Icon className="size-4" /></span>
         <div className="min-w-0 flex-1"><p className="text-xs font-bold">{label}</p><p className="mt-0.5 text-[11px] text-muted max-sm:text-xs">{hint}</p></div>
-        <Badge value={status} dot={false} className="tabular-nums" />
+        {/* Phones: the row's label already names the state; the count stays. */}
+        <Badge value={status} dot={false} className="tabular-nums max-sm:hidden" />
         <span className="w-8 text-right text-sm font-bold tabular-nums">{value}</span>
       </li>)}</ul> : <p className={`${pad} py-4 text-xs text-muted`}>Không có bài đăng bị kẹt.</p>}
     </section>
