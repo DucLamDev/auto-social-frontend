@@ -3,6 +3,17 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.44.0 · 18/12/2026
+### Tính năng: nhận xét của admin dưới từng bài ở Content đợi duyệt
+- Mở một bài trong **Content đợi duyệt**: cuối bài (cả khi xem Nội dung lẫn Xem trước), trước các nút duyệt, có khung
+  **Nhận xét của admin**. Mỗi nhận xét ghi tên người viết và giờ viết, cũ ở trên, mới ở dưới.
+- Chỉ **ADMIN** thấy ô **Thêm nhận xét** (tối đa 2.000 ký tự, có đếm ký tự, Ctrl + Enter để gửi) và nút **Xoá**. Xoá phải
+  xác nhận. EDITOR, VIEWER chỉ đọc. Máy chủ cũng chặn người không phải ADMIN.
+- Đầu thẻ bài hiện chip "2 nhận xét", nên thấy bài có góp ý ngay cả khi bài đang thu gọn.
+- Trang tự làm mới 2 giây một lần nên nhận xét mới tự hiện. Bài đủ 100 nhận xét thì ô viết đổi thành lời nhắc xoá bớt.
+- Cần backend 1.39.0 (có migration). Backend cũ chưa có nhận xét: khung chỉ hiện "Chưa có nhận xét cho bài này", và
+  gửi nhận xét sẽ báo lỗi.
+
 ## 1.43.1 · 09/12/2026
 ### Sửa lỗi
 - Tổng quan trên điện thoại: khung "Cần xử lý" không còn tràn khỏi màn hình
