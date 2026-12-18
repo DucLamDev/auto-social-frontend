@@ -594,6 +594,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/content-variants/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ContentVariants_addComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content-variants/{id}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ContentVariants_removeComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media": {
         parameters: {
             query?: never;
@@ -2052,6 +2084,20 @@ export interface components {
             language: string;
             canonicalUrl?: string;
         };
+        VariantCommentAuthorContractDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+        };
+        VariantCommentContractDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Null when the author account was deleted. */
+            author?: components["schemas"]["VariantCommentAuthorContractDto"] | null;
+        };
         PlatformNameContractDto: {
             slug: string;
             name: string;
@@ -2085,6 +2131,8 @@ export interface components {
             aiApprovalCurrent?: boolean;
             /** @description Company footer the system adds at the end when this post is published (plain lines, read-only); null on forums, communities and developer sites, or when the post has no room for it. */
             footer?: string | null;
+            /** @description Admin review notes under this post ("Content đợi duyệt"), oldest first, at most 100. Only admins add or delete them. */
+            comments?: components["schemas"]["VariantCommentContractDto"][];
             /** @enum {string} */
             status: "DRAFT" | "GENERATED" | "APPROVED" | "REJECTED";
             version: number;
@@ -2331,6 +2379,10 @@ export interface components {
              * @enum {string}
              */
             aiProvider?: "openai" | "deepseek" | "gemini" | "vpsttt";
+        };
+        CreateVariantCommentDto: {
+            /** @description The admin's note under the post; surrounding spaces are trimmed, blank is refused. */
+            body: string;
         };
         MediaAssetContractDto: {
             /** Format: uuid */
@@ -5230,6 +5282,100 @@ export interface operations {
             path: {
                 id: string;
                 mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Standard application error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        success: boolean;
+                        error: {
+                            code: string;
+                            message: string;
+                            details?: unknown;
+                        };
+                        meta: {
+                            requestId: string;
+                            /** Format: date-time */
+                            timestamp: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ContentVariants_addComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVariantCommentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        success: boolean;
+                        data: components["schemas"]["VariantCommentContractDto"];
+                        meta: components["schemas"]["ApiMetaContractDto"];
+                    };
+                };
+            };
+            /** @description Standard application error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        success: boolean;
+                        error: {
+                            code: string;
+                            message: string;
+                            details?: unknown;
+                        };
+                        meta: {
+                            requestId: string;
+                            /** Format: date-time */
+                            timestamp: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ContentVariants_removeComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                commentId: string;
             };
             cookie?: never;
         };
