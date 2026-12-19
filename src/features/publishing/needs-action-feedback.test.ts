@@ -24,6 +24,13 @@ describe("getNeedsActionMessage", () => {
     expect(getNeedsActionMessage({ kind: "EXTENSION_PENDING", outdatedExtension: { deviceName: "Chrome VPS", engine: "vanilla" } }))
       .toBe('Tiện ích Chrome trên "Chrome VPS" là bản cũ, chưa đăng được nền tảng này nên bỏ qua bài. Cập nhật tiện ích lên bản mới nhất rồi bấm Tải lại ở chrome://extensions; bài sẽ tự đăng.');
   });
+
+  it("says a post held for its account's sign-in goes out by itself once signed in", () => {
+    expect(getNeedsActionMessage({ kind: "EXTENSION_PENDING", sessionHold: { message: "Cần xác nhận thiết bị" } }))
+      .toBe("Tài khoản này cần đăng nhập lại nên bài được giữ, chưa giao cho Chrome. Đăng nhập tài khoản một lần trong Chrome rồi bấm Test ở trang Tài khoản; đăng nhập xong bài tự đăng.");
+    // Taken by a Chrome: it is being posted, whatever the old note said.
+    expect(getNeedsActionMessage({ kind: "EXTENSION_PENDING", claimedAt: "2026-12-19T09:00:00Z", sessionHold: {} })).toContain("đang đăng");
+  });
 });
 
 describe("isExtensionClaimStuck", () => {

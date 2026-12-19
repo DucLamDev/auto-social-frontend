@@ -1696,6 +1696,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/extension/session-keepalive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SessionKeepAlive_settings"];
+        put: operations["SessionKeepAlive_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/extension/accounts/import": {
         parameters: {
             query?: never;
@@ -3003,6 +3019,13 @@ export interface components {
         QueueChecksDto: Record<string, never>;
         ClaimChecksDto: Record<string, never>;
         LoginResultDto: Record<string, never>;
+        KeepAliveSettingsDto: {
+            /**
+             * @description Hours between two automatic runs per account; 0 turns the keep-alive off.
+             * @enum {number}
+             */
+            intervalHours: 0 | 6 | 12 | 24;
+        };
         ImportAccountsDto: Record<string, never>;
         ImportOneAccountDto: {
             /**
@@ -8713,6 +8736,88 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AuthHintConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Standard application error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        success: boolean;
+                        error: {
+                            code: string;
+                            message: string;
+                            details?: unknown;
+                        };
+                        meta: {
+                            requestId: string;
+                            /** Format: date-time */
+                            timestamp: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    SessionKeepAlive_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Standard application error envelope */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example false */
+                        success: boolean;
+                        error: {
+                            code: string;
+                            message: string;
+                            details?: unknown;
+                        };
+                        meta: {
+                            requestId: string;
+                            /** Format: date-time */
+                            timestamp: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    SessionKeepAlive_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepAliveSettingsDto"];
             };
         };
         responses: {

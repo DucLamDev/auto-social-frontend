@@ -3,6 +3,20 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
+## 1.44.0 · 19/12/2026
+### Tính năng
+- Tự giữ đăng nhập cho tài khoản đăng qua Chrome (cần backend 1.39.0)
+  - **Vì sao:** tài khoản đã kết nối lại báo chưa đăng nhập đúng lúc có bài, vì phiên của diễn đàn hết hạn khi lâu không
+    ai ghé.
+  - Trang Tài khoản → tab Chrome có thẻ **Tự giữ đăng nhập**: quản trị chọn chu kỳ Mỗi 6 / 12 / 24 giờ hoặc Tắt (mặc định
+    12 giờ), chọn xong là lưu; vai trò khác chỉ xem. Thẻ cho biết bao nhiêu tài khoản đang được giữ đăng nhập, tài khoản
+    nào cần đăng nhập lại (kèm lý do của lần kiểm gần nhất, số bài đang chờ, lúc tự thử lại) và có trạng thái đang tải /
+    lỗi / chưa có tài khoản.
+  - Từng dòng tài khoản Chrome: dưới "Kiểm tra gần nhất" thêm lúc tự kiểm tiếp theo (hoặc lúc tự thử đăng nhập lại), dưới
+    trạng thái thêm số bài đang chờ đăng nhập lại. Bảng Test đăng nhập ghi rõ lượt nào là "tự kiểm định kỳ".
+  - Trang Publishing: bài của tài khoản cần đăng nhập lại hiện **Chờ đăng nhập lại** (thay cho "Chờ tiện ích") kèm lời
+    nhắn đăng nhập một lần trong Chrome rồi bấm Test, và nút mở trang Tài khoản; đăng nhập xong bài tự đăng.
+
 ## 1.43.1 · 09/12/2026
 ### Sửa lỗi
 - Tổng quan trên điện thoại: khung "Cần xử lý" không còn tràn khỏi màn hình
