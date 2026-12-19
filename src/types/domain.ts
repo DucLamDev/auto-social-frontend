@@ -83,6 +83,11 @@ export type PublishNeedsAction = {
   claimedAt?: string;
   /** EXTENSION_PENDING, still waiting: the polling Chrome's extension is too old for this destination (backend 1.28.2). */
   outdatedExtension?: { deviceName: string; engine: string };
+  /**
+   * EXTENSION_PENDING, still waiting: the account has to sign in again first, so Chrome is not given the post; it goes
+   * out by itself once a check signs in (session keep-alive, backend 1.39.0). `message`: the last sign-in check's result.
+   */
+  sessionHold?: { message?: string; checkedAt?: string };
   externalPostId?: string;
   url?: string;
   /** MODERATION: the extension sent the post but could not confirm it (not a moderator queue). */

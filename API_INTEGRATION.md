@@ -91,3 +91,13 @@ displayed once) and, for every non-`OFFICIAL_API` account, a **Tiện ích** dia
 latest attempt has `extensionQueued` map to `needsAction.kind` `EXTENSION_PENDING` (no `lastErrorCode`) or
 `EXTENSION_ACTION` (`lastErrorCode` `EXTENSION_*`); the latter offers **Đã đăng** and
 `POST /extension/jobs/:id/requeue`. The extension itself talks only to `/extension/agent/*` with its device token.
+
+**Tự giữ đăng nhập** (backend 1.39.0): `SessionKeepAliveCard` on the Chrome tab reads `GET /extension/session-keepalive`
+(`{ intervalHours, options, updatedAt }`) and, for ADMIN, saves a new interval at once with
+`PUT /extension/session-keepalive` `{ intervalHours: 0 | 6 | 12 | 24 }` (0 = off); other roles see it read-only.
+`GET /extension/login-checks` rows carry `keepAlive` `{ nextAt, verifyOnly, failing, heldPosts }` (null for accounts it
+does not look after): the card sums them up and lists the accounts that must sign in again; each table row shows the next
+visit under "Kiểm tra gần nhất" and its held posts under the status. Checks with `source: "keepalive"` are labelled
+"tự kiểm định kỳ". A waiting job whose latest attempt has a recent `extensionHeld` note (under 15 minutes, account still
+`RECONNECT_REQUIRED`, not claimed) maps to `EXTENSION_PENDING` with `sessionHold` and shows **Chờ đăng nhập lại** with a
+link to Accounts: the post goes out by itself once the account signs in again.

@@ -39,10 +39,21 @@ export type ApiAccountImportResult = { total: number; connected: number; needsAt
 /** The reviewer's 1-10 scores of one idea (backend 1.25.0); absent when scoring was unavailable. */
 export type CampaignSuggestionReview = { score: number; platformFit: number; readerValue: number; brandFit: number; engagement: number; weakness: string };
 export type CampaignSuggestion = { name: string; brief: string; angle: string; whyEffective: string; platformFit: string; review?: CampaignSuggestionReview; recommended?: boolean };
+/**
+ * The session keep-alive's view of one Chrome account (backend 1.39.0). `nextAt`: when Chrome next visits it (null while a
+ * check is queued or running, or with the keep-alive off). `failing`: its last sign-in check failed. `verifyOnly`: after 3
+ * failed sign-ins the visits only look for a session restored by hand. `heldPosts`: its posts waiting for that sign-in.
+ */
+export type SessionKeepAliveInfo = { nextAt: string | null; verifyOnly: boolean; failing: boolean; heldPosts: number };
+/** How often Chrome visits each account to keep it signed in; 0 turns it off (backend 1.39.0). */
+export type SessionKeepAliveSettings = { intervalHours: number; options: number[]; updatedAt: string | null };
 export type ExtensionLoginCheckRow = { id: string; name: string; platform: string; configured: boolean; autoLogin?: boolean; issues: string[]; deviceId?: string;
   posting?: { status: string; implemented: boolean; engine?: string; message: string; url?: string };
   attempts?: Array<{ method: string; available: boolean; check: { status: string; message?: string | null; finishedAt?: string | null } | null }>;
-  check: { id: string; status: string; message?: string | null; detectedUsername?: string | null; finishedAt?: string | null } | null };
+  /** Null for accounts the keep-alive does not look after; absent on older backends. */
+  keepAlive?: SessionKeepAliveInfo | null;
+  /** `source` "keepalive": the automatic run of the session keep-alive; "manual": a Test from the web. */
+  check: { id: string; status: string; message?: string | null; detectedUsername?: string | null; finishedAt?: string | null; source?: string } | null };
 /**
  * How a destination shows the post: `markdown` renders Markdown, `plain` shows the text as typed, `rich` is a
  * formatting editor that receives the post already formatted. Older backends omit it (then `format` decides).
@@ -190,15 +201,27 @@ const mapMedia = (item: RawMedia): MediaAsset => {
   };
 };
 const mapCampaign = (item: RawCampaign): Campaign => { const jobs = item.targets?.flatMap((target) => target.publishJobs ?? []) ?? []; return { id: item.id, name: item.name, content: item.content, status: item.status, reviewMode: item.reviewMode, automationState: item.automationState, automationErrorCode: item.automationErrorCode, automationErrorDetail: item.automationErrorDetail ?? null, automationVariantIds: item.automationVariantIds, automationAccountIds: item.automationAccountIds, targetsCount: item.progress?.total ?? item._count?.targets ?? item.targets?.length ?? 0, publishedCount: item.progress?.published ?? jobs.filter((job) => job.status === "PUBLISHED").length, failedCount: item.progress?.failed ?? jobs.filter((job) => ["FAILED", "POSSIBLE_DUPLICATE"].includes(job.status)).length, needsActionCount: item.progress?.needsAction ?? jobs.filter((job) => job.status === "NEEDS_ACTION").length, activeCount: item.progress?.active ?? jobs.filter((job) => ["QUEUED", "PUBLISHING", "PROCESSING", "RETRY"].includes(job.status)).length, scheduledCount: item.progress?.scheduled ?? jobs.filter((job) => job.status === "SCHEDULED").length, scheduledAt: item.scheduledAt, createdAt: item.createdAt }; };
-/** The server refreshes this note every few minutes while that Chrome polls; an older one is stale. */
-const OUTDATED_EXTENSION_NOTE_MS = 15 * 60 * 1000;
+/** The server refreshes these notes every few minutes while that Chrome polls; an older one is stale. */
+const EXTENSION_NOTE_MS = 15 * 60 * 1000;
 /** "This Chrome's extension has no flow for this destination", while the note is recent. */
 function outdatedExtension(note: unknown, now = Date.now()): { outdatedExtension?: { deviceName: string; engine: string } } {
   if (!note || typeof note !== "object" || Array.isArray(note)) return {};
   const { deviceName, engine, at } = note as Record<string, unknown>;
   const notedAt = typeof at === "string" ? Date.parse(at) : Number.NaN;
-  if (typeof engine !== "string" || !(now - notedAt < OUTDATED_EXTENSION_NOTE_MS)) return {};
+  if (typeof engine !== "string" || !(now - notedAt < EXTENSION_NOTE_MS)) return {};
   return { outdatedExtension: { deviceName: typeof deviceName === "string" && deviceName.trim() ? deviceName.trim() : "Chrome", engine } };
+}
+/**
+ * "This post waits for its account to sign in again" (session keep-alive, backend 1.39.0), while the note is recent and
+ * the account is still signed out: once it is connected again Chrome takes the post.
+ */
+function sessionHold(note: unknown, accountStatus: string | undefined, now = Date.now()): { sessionHold?: { message?: string; checkedAt?: string } } {
+  if (!note || typeof note !== "object" || Array.isArray(note)) return {};
+  if (accountStatus !== undefined && accountStatus !== "RECONNECT_REQUIRED") return {};
+  const { at, message, checkedAt } = note as Record<string, unknown>;
+  const notedAt = typeof at === "string" ? Date.parse(at) : Number.NaN;
+  if (!(now - notedAt < EXTENSION_NOTE_MS)) return {};
+  return { sessionHold: { ...(typeof message === "string" && message.trim() ? { message: message.trim() } : {}), ...(typeof checkedAt === "string" ? { checkedAt } : {}) } };
 }
 const mapJob = (item: RawJob): PublishJob => {
   const latest = item.attempts?.[0];
@@ -228,7 +251,7 @@ const mapJob = (item: RawJob): PublishJob => {
     : metadata.extensionQueued === true && item.status === "NEEDS_ACTION"
     ? extensionCode
       ? { kind: "EXTENSION_ACTION" as const, reason: extensionCode, ...(item.lastErrorMessage ? { message: item.lastErrorMessage } : {}) }
-      : { kind: "EXTENSION_PENDING" as const, ...(item.lockedAt ? { claimedAt: item.lockedAt } : outdatedExtension(metadata.extensionUnsupported)) }
+      : { kind: "EXTENSION_PENDING" as const, ...(item.lockedAt ? { claimedAt: item.lockedAt } : { ...outdatedExtension(metadata.extensionUnsupported), ...sessionHold(metadata.extensionHeld, item.platformAccount?.status) }) }
     : metadata.reconciliationRequired === true || workerCrashUncertain
       ? {
           kind: "RECONCILIATION" as const,
@@ -287,6 +310,9 @@ const result = <T, U>(raw: ListResult<T>, items: U[]): ListResult<U> => ({ items
 
 export const resourcesService = {
   extensionLoginChecks: () => apiRequest<ExtensionLoginCheckRow[]>("/extension/login-checks"),
+  sessionKeepAlive: () => apiRequest<SessionKeepAliveSettings>("/extension/session-keepalive"),
+  /** ADMIN only; 0 turns the keep-alive (and holding posts of signed-out accounts) off. */
+  updateSessionKeepAlive: (intervalHours: number) => apiRequest<SessionKeepAliveSettings>("/extension/session-keepalive", { method: "PUT", body: { intervalHours } }),
   /** `skipAuthenticated`: bulk runs leave out accounts whose latest login check succeeded. */
   queueExtensionLoginChecks: (accountIds?: string[], verifyOnly = false, tryBoth = false, skipAuthenticated = false) => apiRequest<{ batchId: string; queued: number; skipped?: number }>("/extension/login-checks", { method: "POST", body: { accountIds, verifyOnly, tryBoth, ...(skipAuthenticated ? { skipAuthenticated: true } : {}) } }),
   aiProviders: () => apiRequest<AiProviderOption[]>("/ai/providers"),

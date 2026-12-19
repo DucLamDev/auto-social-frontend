@@ -37,6 +37,7 @@ export function useOAuthProviders() { return useQuery({ queryKey: resourceKeys.o
 export function useAccountHealth() { return useQuery({ queryKey: resourceKeys.accountHealth, queryFn: resourcesService.accountHealth, refetchInterval: Math.max(env.pollIntervalMs * 3, 30_000) }); }
 export function useExtensionDevices() { return useQuery({ queryKey: resourceKeys.extensionDevices, queryFn: resourcesService.extensionDevices, refetchInterval: 30_000 }); }
 export function useExtensionLoginChecks() { return useQuery({ queryKey: ["extension-login-checks"], queryFn: resourcesService.extensionLoginChecks, refetchInterval: 5_000 }); }
+export function useSessionKeepAlive() { return useQuery({ queryKey: ["session-keepalive"], queryFn: resourcesService.sessionKeepAlive, staleTime: 60_000 }); }
 export function useSources(params?: ListParams) { return useQuery({ queryKey: resourceKeys.sources(params), queryFn: () => resourcesService.sources(params) }); }
 export function useSourceArticles(params?: ListParams) { return useQuery({ queryKey: resourceKeys.sourceArticles(params), queryFn: () => resourcesService.sourceArticles(params) }); }
 export function useContents(params?: ListParams) { return useQuery({ queryKey: resourceKeys.contents(params), queryFn: () => resourcesService.contents(params) }); }

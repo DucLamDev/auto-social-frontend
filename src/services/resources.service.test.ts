@@ -607,6 +607,47 @@ describe("resourcesService contract adapters", () => {
     expect(response.items[2]?.needsAction).toEqual({ kind: "EXTENSION_PENDING", claimedAt: recent });
   });
 
+  it("marks a waiting job held for its account's sign-in while the server's note is recent and the account is signed out", async () => {
+    const job = (id: string, extensionHeld: Record<string, unknown>, status = "RECONNECT_REQUIRED", lockedAt: string | null = null) => ({
+      id, status: "NEEDS_ACTION", attemptCount: 1, maxAttempts: 3, lastErrorCode: null, lastErrorMessage: null, lockedAt,
+      platformAccount: { name: "Server Fault", status, platform: { slug: "server-fault", name: "Server Fault" } },
+      target: { campaign: { id: "c", name: "C" }, contentVariant: { id: "v", title: "T" } },
+      attempts: [{ id: "a", attemptNumber: 1, status: "SUCCEEDED", startedAt: "2026-12-19T00:00:00.000Z", responseMetadata: { extensionQueued: true, extensionHeld } }],
+    });
+    const recent = new Date(Date.now() - 2 * 60_000).toISOString();
+    const note = { at: recent, message: "  Nền tảng yêu cầu xác nhận thiết bị  ", checkedAt: "2026-12-19T03:00:00.000Z" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(apiResponse([
+      job("held", note),
+      job("stale", { ...note, at: new Date(Date.now() - 20 * 60_000).toISOString() }),
+      job("reconnected", note, "CONNECTED"),
+      job("claimed", note, "RECONNECT_REQUIRED", recent),
+    ])));
+
+    const response = await resourcesService.publishJobs();
+
+    expect(response.items[0]?.needsAction).toEqual({ kind: "EXTENSION_PENDING", sessionHold: { message: "Nền tảng yêu cầu xác nhận thiết bị", checkedAt: "2026-12-19T03:00:00.000Z" } });
+    // An old note (that Chrome stopped polling, or the keep-alive was turned off) no longer counts.
+    expect(response.items[1]?.needsAction).toEqual({ kind: "EXTENSION_PENDING" });
+    // Signed in again: Chrome takes the post within half a minute, so it is no longer shown as held.
+    expect(response.items[2]?.needsAction).toEqual({ kind: "EXTENSION_PENDING" });
+    expect(response.items[3]?.needsAction).toEqual({ kind: "EXTENSION_PENDING", claimedAt: recent });
+  });
+
+  it("reads and saves the session keep-alive interval", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(apiResponse({ intervalHours: 12, options: [0, 6, 12, 24], updatedAt: null }))
+      .mockResolvedValueOnce(apiResponse({ intervalHours: 6, options: [0, 6, 12, 24], updatedAt: "2026-12-19T03:00:00.000Z" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(resourcesService.sessionKeepAlive()).resolves.toMatchObject({ intervalHours: 12 });
+    await expect(resourcesService.updateSessionKeepAlive(6)).resolves.toMatchObject({ intervalHours: 6 });
+
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toContain("/extension/session-keepalive");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ intervalHours: 6 });
+  });
+
   it("distinguishes an already-submitted moderation job from manual publishing", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(apiResponse([{
       id: "job-1",

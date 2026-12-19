@@ -52,6 +52,7 @@ vi.mock("@/hooks/use-resources", () => ({
   useInvalidate: () => mocks.invalidate,
   useExtensionDevices: () => ({ data: mocks.devices, isPending: false, isError: false, error: null, refetch: vi.fn() }),
   useExtensionLoginChecks: () => ({ data: mocks.loginChecks, isError: false }),
+  useSessionKeepAlive: () => ({ data: { intervalHours: 12, options: [0, 6, 12, 24], updatedAt: null }, isPending: false, isSuccess: true, isError: false, refetch: vi.fn() }),
   useResourceMutation: (mutation: (value: never) => Promise<unknown>) => ({
     isPending: false,
     mutateAsync: (value: never) => mutation(value),
@@ -148,6 +149,19 @@ describe("selected Chrome connections", () => {
     expect(mocks.runAccountCheck).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Phạm vi tài khoản"), { target: { value: "all" } });
     expect(screen.getByText("Old import")).toBeInTheDocument();
+  });
+  it("shows when Chrome next visits the account, and the posts held until it signs in again", () => {
+    mocks.loginChecks[0]!.keepAlive = { nextAt: new Date(Date.now() + 3 * 3_600_000).toISOString(), verifyOnly: false, failing: false, heldPosts: 0 };
+    const { unmount } = render(<AccountsView />);
+    expect(within(screen.getByRole("row", { name: /Selected VPSTTT/ })).getByText(/^Tự kiểm tiếp .+ nữa$/)).toBeInTheDocument();
+    unmount();
+
+    mocks.loginChecks[0]!.check = { id: "check", status: "NEEDS_ACTION", message: "Google cần xác nhận thiết bị" };
+    mocks.loginChecks[0]!.keepAlive = { nextAt: new Date(Date.now() - 60_000).toISOString(), verifyOnly: true, failing: true, heldPosts: 2 };
+    render(<AccountsView />);
+    const row = screen.getByRole("row", { name: /Selected VPSTTT/ });
+    expect(within(row).getByText("2 bài chờ đăng nhập lại")).toBeInTheDocument();
+    expect(within(row).getByText("Tự kiểm phiên khi Chrome rảnh: cần đăng nhập tay trong Chrome")).toBeInTheDocument();
   });
   it("uses the failed browser check even when the old API status is connected", () => {
     mocks.loginChecks[0]!.check = { id: "check", status: "NEEDS_ACTION", message: "Wrong Chrome account" };
