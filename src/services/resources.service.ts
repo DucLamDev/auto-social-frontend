@@ -1,7 +1,7 @@
 import { apiList, apiRequest } from "@/services/api/client";
 import type { ListResult } from "@/services/api/types";
 import { ApiError } from "@/services/api/errors";
-import type { AiApproval, AiImageStatus, AiProviderId, AutomationErrorDetail, AiProviderOption, AiRole, AiRoles, AuditLog, Campaign, Capability, ConnectorMode, Content, ContentSource, ContentVariant, MediaAsset, Platform, PlatformAccount, PlatformAvailability, PlatformGroup, PromptTemplate, PublishJob, SourceArticle, Status, SystemSettings, VariantAiRevision, VariantImagePlan } from "@/types/domain";
+import type { AiApproval, AiImageStatus, AiProviderId, AutomationErrorDetail, AiProviderOption, AiRole, AiRoles, AuditLog, Campaign, Capability, ConnectorMode, Content, ContentSource, ContentVariant, MediaAsset, Platform, PlatformAccount, PlatformAvailability, PlatformGroup, PromptTemplate, PublishJob, SourceArticle, Status, SystemSettings, VariantAiRevision, VariantComment, VariantImagePlan } from "@/types/domain";
 import type { components } from "@/generated/api/schema";
 import type { PublishedPost } from "@/types/domain";
 
@@ -76,6 +76,7 @@ type RawSource = Contract["ContentSourceContractDto"];
 type RawSourceArticle = Omit<Contract["SourceArticleContractDto"], "content"> & { content?: SourceArticle["content"] };
 /** `aiApproval` / `aiApprovalCurrent`: the final AI approval (backend with three AI roles; not in the generated schema yet). */
 type RawVariant = Contract["ContentVariantContractDto"] & { aiApproval?: unknown; aiApprovalCurrent?: unknown };
+type RawComment = Contract["VariantCommentContractDto"];
 type RawContent = Contract["ContentContractDto"] & { variants?: RawVariant[] };
 type RawCampaign = { id: string; name: string; status: Status; reviewMode?: "AUTOMATION" | "EXISTING_CAMPAIGN" | "CONTENT"; automationState?: Status | null; automationErrorCode?: string | null; automationErrorDetail?: AutomationErrorDetail | null; automationVariantIds?: string[]; automationAccountIds?: string[]; scheduledAt?: string | null; createdAt: string; content?: { id: string; title: string }; _count?: { targets?: number }; targets?: Array<{ publishJobs?: RawJob[] }>; progress?: { total?: number; published?: number; failed?: number; needsAction?: number; active?: number; scheduled?: number; cancelled?: number } };
 type RawAttempt = Contract["PublishAttemptLogContractDto"] & { responseMetadata?: unknown };
@@ -176,7 +177,8 @@ const mapAiRole = (value: unknown): AiRole | null => {
   const model = typeof role.model === "string" ? role.model : "";
   return { provider, model, label: typeof role.label === "string" && role.label.trim() ? role.label : model ? `${provider} · ${model}` : provider, configured: role.configured === true };
 };
-const mapVariant = (item: RawVariant): ContentVariant => ({ image: mapImagePlan(item.mediaRecommendation), aiRevision: mapAiRevision(item.aiRevision), aiApproval: mapAiApproval(item.aiApproval), ...(typeof item.aiApprovalCurrent === "boolean" ? { aiApprovalCurrent: item.aiApprovalCurrent } : {}), ...(typeof item.footer === "string" && item.footer.trim() ? { footer: item.footer } : {}), id: item.id, contentId: item.contentId, platform: item.platform?.name ?? item.platform?.slug ?? "Platform", platformSlug: item.platform?.slug ?? "unknown", title: item.title, body: item.body, summary: item.summary, hashtags: item.hashtags, cta: item.cta, status: item.status, recommended: item.recommended, reason: item.reason, updatedAt: item.updatedAt });
+const mapComment = (item: RawComment): VariantComment => ({ id: item.id, body: item.body, createdAt: item.createdAt, author: item.author ? { id: item.author.id, displayName: item.author.displayName } : null });
+const mapVariant = (item: RawVariant): ContentVariant => ({ image: mapImagePlan(item.mediaRecommendation), aiRevision: mapAiRevision(item.aiRevision), aiApproval: mapAiApproval(item.aiApproval), ...(typeof item.aiApprovalCurrent === "boolean" ? { aiApprovalCurrent: item.aiApprovalCurrent } : {}), ...(typeof item.footer === "string" && item.footer.trim() ? { footer: item.footer } : {}), ...(Array.isArray(item.comments) ? { comments: item.comments.map(mapComment) } : {}), id: item.id, contentId: item.contentId, platform: item.platform?.name ?? item.platform?.slug ?? "Platform", platformSlug: item.platform?.slug ?? "unknown", title: item.title, body: item.body, summary: item.summary, hashtags: item.hashtags, cta: item.cta, status: item.status, recommended: item.recommended, reason: item.reason, updatedAt: item.updatedAt });
 const mapContent = (item: RawContent): Content => ({ id: item.id, title: item.title, body: item.body, description: item.summary, canonicalUrl: item.canonicalUrl, status: item.status, source: item.sourceArticle?.source ?? null, variantsCount: item._count?.variants ?? item.variants?.length ?? 0, createdAt: item.createdAt, updatedAt: item.updatedAt });
 const mapMedia = (item: RawMedia): MediaAsset => {
   const metadata = item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
@@ -317,6 +319,9 @@ export const resourcesService = {
   /** `notes`: the review points to fix ("Sửa theo khuyến nghị"); they replace the automatic review notes on the server. */
   rewriteVariant: (variantId: string, instruction?: string, notes?: string[]) => apiRequest<{ status: "generating" }>(`/content-variants/${variantId}/rewrite`, { method: "POST", body: { ...(instruction?.trim() ? { instruction: instruction.trim() } : {}), ...(notes ? { notes } : {}) } }),
   removeVariantImage: (variantId: string, mediaId: string) => apiRequest<{ removed: boolean }>(`/content-variants/${variantId}/image/${mediaId}`, { method: "DELETE" }),
+  /** Adds an admin's note under a post (admins only, checked by the server); the variant list then returns it in `comments`. */
+  async addVariantComment(variantId: string, body: string) { return mapComment(await apiRequest<RawComment>(`/content-variants/${variantId}/comments`, { method: "POST", body: { body } })); },
+  deleteVariantComment: (variantId: string, commentId: string) => apiRequest<{ deleted: boolean }>(`/content-variants/${variantId}/comments/${commentId}`, { method: "DELETE" }),
   geminiKeys: () => apiRequest<GeminiKeysSettings>("/ai/gemini-keys"),
   updateGeminiKeys: (input: GeminiKeysUpdate) => apiRequest<GeminiKeysSettings>("/ai/gemini-keys", { method: "PUT", body: input }),
   chatIntegration: () => apiRequest<ChatIntegrationSettings>("/settings/chat-integration"),
