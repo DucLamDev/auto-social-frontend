@@ -32,6 +32,8 @@ import { isAutoRefreshPlatform, oauthProviderForPlatform, oauthProviderLabel, oa
 import { canUseExtension, ExtensionDeliveryForm, ExtensionPanel, isExtensionAccount } from "./extension-panel";
 import { ExtensionSessionForm } from "./extension-session-form";
 import { ExtensionLoginCheckPanel } from "./extension-login-check-panel";
+import { SessionKeepAliveCard } from "./session-keepalive-card";
+import { keepAliveNote } from "./session-keepalive";
 import { AccountImportModal } from "./account-import-modal";
 import { ApiImportModal } from "./api-import-modal";
 import { accountChannel, accountConnectionState, cannotPostAutomatically, chromeSession, countConnectionStates, extensionSetupMessage, isChromeBound, isSelectedExtensionAccount, type AccountChannel, type ConnectionState } from "./extension-account-state";
@@ -198,6 +200,7 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
   const loginChecks = useExtensionLoginChecks();
   const checksByAccount = new Map((loginChecks.data ?? []).map(row => [row.id, row.check]));
   const postingByAccount = new Map((loginChecks.data ?? []).map(row => [row.id, row.posting]));
+  const keepAliveByAccount = new Map((loginChecks.data ?? []).map(row => [row.id, row.keepAlive ?? null]));
   // "Test" and turning an account on log in when Chrome has no session yet (saved password
   // first, then Google). There is no "check everything" button: one mis-click signed every
   // account in again. Only "Tôi đã đăng nhập · Kiểm tra" in the help stays session-only.
@@ -383,11 +386,14 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
     // Blogger, Tumblr and dev.to can save drafts instead of publishing; the connector publishes unless this is false.
     const draftCapable = ["blogger", "tumblr", "devto"].includes(account.platform?.slug ?? "");
     const publishImmediately = account.settings?.publishImmediately !== false;
+    // Session keep-alive: when Chrome visits the account next, and its posts held until it signs in again.
+    const keepAlive = chromeBound ? keepAliveByAccount.get(account.id) : null;
+    const nextVisit = keepAliveNote(keepAlive);
     return {
       badge: chromeBound ? chromeStatus : account.status,
-      status: <><Badge value={chromeBound ? chromeStatus : account.status} />{chromeBound && <p className="mt-1 max-w-52 text-[10px] leading-4 text-muted" title={loginCheck?.message ?? undefined}>{restricted ? connectionHelp.reason : loginCheck?.message ?? "Đã gán hồ sơ Chrome; cần kiểm tra phiên đăng nhập."}</p>}{browserAssisted && <p className="mt-1 max-w-40 text-[10px] leading-4 text-muted">{account.status === "CONNECTED" ? "Session sẵn sàng cho worker" : account.browserSessionConfigured ? "Cần làm mới và kiểm tra session" : "Chưa lưu session đăng nhập"}</p>}</>,
+      status: <><Badge value={chromeBound ? chromeStatus : account.status} />{chromeBound && <p className="mt-1 max-w-52 text-[10px] leading-4 text-muted" title={loginCheck?.message ?? undefined}>{restricted ? connectionHelp.reason : loginCheck?.message ?? "Đã gán hồ sơ Chrome; cần kiểm tra phiên đăng nhập."}</p>}{keepAlive?.heldPosts ? <p className="mt-1 text-[11px] font-semibold text-amber-700 max-sm:text-xs">{keepAlive.heldPosts} bài chờ đăng nhập lại</p> : null}{browserAssisted && <p className="mt-1 max-w-40 text-[10px] leading-4 text-muted">{account.status === "CONNECTED" ? "Session sẵn sàng cho worker" : account.browserSessionConfigured ? "Cần làm mới và kiểm tra session" : "Chưa lưu session đăng nhập"}</p>}</>,
       connection: <>{viaExtension || chromeBound ? <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600"><Puzzle className="size-3.5 text-indigo-600" />Tiện ích Chrome</span><p className="mt-1 max-w-48 text-[10px] text-muted" title={String(account.settings?.extensionTargetUrl ?? "")}>{viaExtension ? `${hostOf(account.settings?.extensionTargetUrl)} · ${account.settings?.extensionAutoSubmit === false ? "chờ bạn bấm Đăng" : "tự bấm Đăng"}` : setupMessage}</p>{chromeBound && chromeSession(account).provider === "google" && <p className="mt-1 max-w-48 break-all text-[10px] text-muted">Google · {String(chromeSession(account).loginUsername ?? "")}</p>}</> : <><span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">{manual ? <ExternalLink className="size-3.5 text-violet-600" /> : browserAssisted ? <MonitorPlay className="size-3.5 text-indigo-600" /> : account.oauthConfigured ? <Link2 className="size-3.5 text-sky-600" /> : <KeyRound className="size-3.5 text-amber-600" />}{manual ? "Bàn giao thủ công" : browserAssisted ? "Playwright" : account.oauthConfigured ? "OAuth" : account.credential ? "Credential" : "Chưa cấu hình"}</span><p className="mt-1 text-[10px] text-muted">{manual ? "Không lưu API key/token" : browserAssisted ? account.credential ? "Session đã mã hóa" : "Chưa đăng nhập trình duyệt" : autoRefresh ? "Token tự gia hạn" : account.oauthToken?.expiresAt ? `Hết hạn ${fromNow(account.oauthToken.expiresAt)}` : account.credential?.expiresAt ? `Hết hạn ${fromNow(account.credential.expiresAt)}` : account.credential?.status ?? (account.oauthConfigured ? "Token đã mã hóa" : "—")}</p>{draftCapable && <PermissionGate allow={["ADMIN"]} fallback={<p className="mt-1 text-[10px] text-muted">{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</p>}><label className="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-slate-600"><Switch checked={publishImmediately} disabled={setPublishMode.isPending} label={`Đăng ngay trên ${account.name}`} onChange={(value) => void setPublishMode.mutateAsync({ id: account.id, publishImmediately: value }).then(() => toast.success(value ? "Bài mới sẽ được đăng ngay" : "Bài mới sẽ được lưu nháp để bạn duyệt")).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Có lỗi"))} />{publishImmediately ? "Đăng ngay" : "Lưu nháp"}</label></PermissionGate>}</>}</>,
-      lastCheck: fromNow(chromeBound ? loginCheck?.finishedAt : account.lastCheckedAt),
+      lastCheck: <>{fromNow(chromeBound ? loginCheck?.finishedAt : account.lastCheckedAt)}{nextVisit && <span className={cn("mt-0.5 block text-[11px] max-sm:text-xs", keepAlive?.failing ? "text-amber-700" : "text-muted")}>{nextVisit}</span>}</>,
       enabled: <PermissionGate allow={["ADMIN"]} fallback={<Badge value={account.enabled ? "ACTIVE" : "INACTIVE"} />}><Switch checked={account.enabled} disabled={update.isPending || (!account.enabled && chromeBound && !viaExtension)} label={`Bật ${account.name}`} onChange={(enabled) => void update.mutateAsync({ id: account.id, enabled }).then(async () => {
             if (enabled && chromeBound) await testChrome.mutateAsync([account.id]);
             toast.success(enabled && chromeBound ? "Đã bật và giao Chrome kiểm tra kết nối" : "Đã cập nhật");
@@ -436,7 +442,7 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
       * Phones: the list comes first. The Chrome devices card and the login-check summary follow it: pairing is done
       * on the computer running Chrome, and each row already shows when an account cannot post.
       */}
-    {tab === "extension" && !isPhone && <><ExtensionPanel /><ExtensionLoginCheckPanel /></>}
+    {tab === "extension" && !isPhone && <><ExtensionPanel /><SessionKeepAliveCard /><ExtensionLoginCheckPanel /></>}
     <Card className="overflow-hidden">
       <Toolbar search={search} onSearch={setSearch} searchPlaceholder="Tìm tài khoản…" activeFilters={[platformId, connectionFilter].filter(Boolean).length} filters={<>
         {selectedCount > 0 && <Select aria-label="Phạm vi tài khoản" value={accountScope} onChange={event => setAccountScope(event.target.value)}><option value="selected">{selectedCount} tài khoản đã chọn</option><option value="all">Toàn bộ tài khoản ({allAccounts.length})</option></Select>}
@@ -491,7 +497,7 @@ export function AccountsView({ initialTab = "extension" }: { initialTab?: Accoun
         </tr>;
       })}</tbody></Table></TableWrap>}
     </Card>
-    {tab === "extension" && isPhone && <div className="mt-5"><ExtensionPanel /><ExtensionLoginCheckPanel /></div>}
+    {tab === "extension" && isPhone && <div className="mt-5"><ExtensionPanel /><SessionKeepAliveCard /><ExtensionLoginCheckPanel /></div>}
     </div>
 
     <ExtensionConnectionHelpModal account={helpAccount} check={helpAccount ? checksByAccount.get(helpAccount.id) ?? undefined : undefined} onClose={() => setHelpAccount(null)} onSession={setSessionTarget} onDelivery={setExtensionTarget} />

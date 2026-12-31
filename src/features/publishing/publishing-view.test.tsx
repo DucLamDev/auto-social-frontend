@@ -90,6 +90,16 @@ describe("PublishingView extension jobs", () => {
     cleanup();
   });
 
+  it("shows a post held until its account signs in again, with the way to the accounts page", () => {
+    renderJob({ ...baseJob, needsAction: { kind: "EXTENSION_PENDING", sessionHold: { message: "Cần xác nhận thiết bị" } } });
+    expect(screen.getAllByText("Chờ đăng nhập lại").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Chờ tiện ích Chrome")).not.toBeInTheDocument();
+    const note = screen.getByText(/cần đăng nhập lại nên bài được giữ/);
+    expect(note).toHaveClass("text-amber-700");
+    expect(note).toHaveAttribute("title", "Lần kiểm tra đăng nhập gần nhất: Cần xác nhận thiết bị");
+    expect(screen.getByRole("link", { name: "Tài khoản" })).toHaveAttribute("href", "/accounts");
+  });
+
   it("asks to update the extension when the polling Chrome cannot post to this destination", () => {
     renderJob({ ...baseJob, needsAction: { kind: "EXTENSION_PENDING", outdatedExtension: { deviceName: "Chrome VPS", engine: "huggingface" } } });
     expect(screen.getByText("Tiện ích cần cập nhật")).toHaveAttribute("title", "Tiện ích trên \"Chrome VPS\" chưa có luồng đăng huggingface.");

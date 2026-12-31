@@ -36,6 +36,9 @@ export function isExtensionClaimStuck(action: PublishNeedsAction | undefined, no
 export function getNeedsActionMessage(action?: PublishNeedsAction) {
   if (!action) return undefined;
   if (action.kind === "EXTENSION_PENDING") {
+    if (!action.claimedAt && action.sessionHold) {
+      return "Tài khoản này cần đăng nhập lại nên bài được giữ, chưa giao cho Chrome. Đăng nhập tài khoản một lần trong Chrome rồi bấm Test ở trang Tài khoản; đăng nhập xong bài tự đăng.";
+    }
     if (!action.claimedAt && action.outdatedExtension) {
       return `Tiện ích Chrome trên "${action.outdatedExtension.deviceName}" là bản cũ, chưa đăng được nền tảng này nên bỏ qua bài. Cập nhật tiện ích lên bản mới nhất rồi bấm Tải lại ở chrome://extensions; bài sẽ tự đăng.`;
     }
