@@ -11,9 +11,10 @@ describe("manual Chrome connection help", () => {
     expect(help.steps.join(" ")).toContain("Launch tags");
     expect(help.steps.join(" ")).not.toContain("Đăng nhập trực tiếp");
   });
-  it("explains account mismatch and provides a verification step after manual login", () => {
+  it("says any account will do and provides a verification step after manual login", () => {
     const help = extensionConnectionHelp(account, { status: "NEEDS_ACTION", message: "Chrome đang đăng nhập tài khoản khác." });
-    expect(help.steps.join(" ")).toContain("Tài khoản dự kiến: vpsttt");
+    expect(help.steps.join(" ")).toContain("Mục này đang ghi tài khoản: vpsttt. Đăng nhập tài khoản khác cũng được");
+    expect(help.steps.join(" ")).not.toContain("Đăng nhập đúng tài khoản");
     expect(help.steps.join(" ")).toContain("không nhập mật khẩu hoặc mã 2FA");
     expect(help.loginUrl).toBe("https://example.test/login");
   });

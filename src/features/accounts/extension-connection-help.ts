@@ -28,7 +28,7 @@ export function extensionConnectionHelp(account: PlatformAccount, check?: { stat
   const steps: string[] = [];
   if (!verified) {
     steps.push("Mở trang đăng nhập trong đúng hồ sơ Chrome đã ghép với tiện ích. Đăng nhập trực tiếp trên trang của nền tảng.");
-    if (/tài khoản khác|đúng tài khoản|đúng hồ sơ|username|nhận diện/i.test(message)) steps.push(`Kiểm tra username và link hồ sơ trong “Phiên Chrome / 2FA”. Tài khoản dự kiến: ${String(session.expectedUsername || account.username || "chưa cấu hình")}. Đăng nhập đúng tài khoản rồi kiểm tra lại.`);
+    if (/tài khoản khác|đúng tài khoản|đúng hồ sơ|username|nhận diện/i.test(message)) steps.push(`Mục này đang ghi tài khoản: ${String(session.expectedUsername || account.username || "chưa có")}. Đăng nhập tài khoản khác cũng được, không cần sửa username: kiểm tra xong, mục này tự chuyển sang tài khoản đang đăng nhập.`);
     if (/Google|2FA|TOTP|xác minh|captcha/i.test(message)) steps.push("Hoàn tất yêu cầu xác minh ngay trên tab Google/social. Tiện ích sẽ kiểm tra lại phiên sau khi bạn hoàn tất.");
     if (/mật khẩu|chưa được chấp nhận/i.test(message)) steps.push("Nếu đăng nhập thủ công cũng thất bại, sửa mật khẩu/2FA trong “Phiên Chrome / 2FA”. Không cần nhập lại nếu Chrome đã đăng nhập thành công.");
     if (/tên miền|quyền|permission/i.test(message)) steps.push("Mở Cài đặt tiện ích → Cấp quyền nền tảng. Nếu trang chuyển sang tên miền khác, cần cập nhật đúng URL đăng nhập của tài khoản.");

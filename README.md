@@ -61,6 +61,8 @@ Open `/campaigns`, click **Tạo tự động**, enter a brief, optionally attac
 
 Từ chối nhầm trong **Content đợi duyệt**: vào **Đã từ chối**, bấm **Khôi phục để duyệt** trên lượt AI. Trang mở lại nội dung ở **Chờ duyệt** để sửa, duyệt hoặc hẹn lịch. Từng bài bị từ chối trong Review cũng có **Khôi phục bài này**, kể cả khi các bài khác đã được duyệt. Chỉ ADMIN/EDITOR thấy nút; khôi phục giữ nguyên nội dung và ảnh, chưa đăng bài. Cần backend hỗ trợ `/campaigns/:id/restore` và `/campaigns/:id/variants/:variantId/restore`.
 
+Nhận xét của admin trong **Content đợi duyệt**: mở một bài, cuối bài có khung **Nhận xét của admin**. ADMIN viết (tối đa 2.000 ký tự, Ctrl + Enter để gửi) và xoá nhận xét sau khi xác nhận; EDITOR, VIEWER chỉ đọc. Đầu thẻ bài hiện số nhận xét, kể cả khi bài đang thu gọn. Cần backend 1.39.0 (`/content-variants/:id/comments`).
+
 Destination behavior is explicit:
 
 - **Kênh tự động qua API** uses an official or compatible API. A successful public post is `PUBLISHED`; a draft or moderated submission can correctly remain `NEEDS_ACTION`.

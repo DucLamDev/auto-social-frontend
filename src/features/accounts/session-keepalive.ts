@@ -1,7 +1,7 @@
 import { fromNow } from "@/lib/utils";
 import type { ExtensionLoginCheckRow, SessionKeepAliveInfo } from "@/services/resources.service";
 
-/** The choices of the session keep-alive interval (backend 1.39.0); 0 is off. */
+/** The choices of the session keep-alive interval (backend 1.41.0); 0 is off. */
 export const KEEPALIVE_OPTIONS = [0, 6, 12, 24];
 
 export function keepAliveLabel(hours: number | undefined): string {
@@ -17,7 +17,7 @@ export function keepAliveWhen(nextAt: string | null | undefined, now = Date.now(
   if (!nextAt) return null;
   const at = Date.parse(nextAt);
   if (!Number.isFinite(at)) return null;
-  return at - now <= 60_000 ? "khi Chrome rảnh" : fromNow(nextAt);
+  return at - now <= 60_000 ? "khi Chrome rảnh" : fromNow(nextAt, now);
 }
 
 /** The line under "last check" of a Chrome account the keep-alive looks after; null when nothing is planned. */

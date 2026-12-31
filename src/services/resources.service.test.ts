@@ -47,6 +47,28 @@ describe("resourcesService contract adapters", () => {
     expect(listed.items[1]?.aiRevision).toBeNull();
   });
 
+  it("adds and deletes an admin note under a post, and maps the notes listed with each post", async () => {
+    const comment = { id: "comment-1", body: "Viết lại câu kết.", createdAt: "2026-12-18T02:12:00.000Z", author: { id: "admin-1", displayName: "Quản trị" } };
+    const variant = { id: "variant-1", contentId: "content-1", platformId: "p-1", title: null, body: "Bài", hashtags: [], recommended: true, status: "GENERATED", version: 1,
+      createdAt: "2026-12-18T00:00:00.000Z", updatedAt: "2026-12-18T00:00:00.000Z" };
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(() => Promise.resolve(apiResponse(comment)))
+      .mockImplementationOnce(() => Promise.resolve(apiResponse({ deleted: true })))
+      .mockImplementationOnce(() => Promise.resolve(apiResponse([{ ...variant, comments: [comment, { ...comment, id: "comment-2", author: null }] }, variant])));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(resourcesService.addVariantComment("variant-1", "Viết lại câu kết.")).resolves.toEqual(comment);
+    expect(new URL(String(fetchMock.mock.calls[0]?.[0])).pathname).toBe("/api/v1/content-variants/variant-1/comments");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "POST" });
+    expect(JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit).body))).toEqual({ body: "Viết lại câu kết." });
+    await resourcesService.deleteVariantComment("variant-1", "comment-1");
+    expect(new URL(String(fetchMock.mock.calls[1]?.[0])).pathname).toBe("/api/v1/content-variants/variant-1/comments/comment-1");
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "DELETE" });
+    const listed = await resourcesService.variants("content-1");
+    expect(listed.items[0]?.comments).toEqual([comment, { ...comment, id: "comment-2", author: null }]);
+    // An older backend sends no notes: the post simply has none.
+    expect(listed.items[1]?.comments).toBeUndefined();
+  });
+
   it("reads the reviewer and final approver, and treats a backend without AI roles as no approval gate", async () => {
     const roles = {
       reviewer: { provider: "vpsttt", model: "claude:sonnet", label: "Claude Sonnet", configured: true },

@@ -3,9 +3,9 @@
 Mỗi lần sửa (mỗi Pull Request): tăng VERSION (sửa lỗi → số cuối, tính năng → số giữa) và thêm đúng một mục mới ở đầu
 danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số kế tiếp khi hai nhánh cùng lấy một số.
 
-## 1.44.0 · 19/12/2026
+## 1.45.0 · 31/12/2026
 ### Tính năng
-- Tự giữ đăng nhập cho tài khoản đăng qua Chrome (cần backend 1.39.0)
+- Tự giữ đăng nhập cho tài khoản đăng qua Chrome (cần backend 1.41.0)
   - **Vì sao:** tài khoản đã kết nối lại báo chưa đăng nhập đúng lúc có bài, vì phiên của diễn đàn hết hạn khi lâu không
     ai ghé.
   - Trang Tài khoản → tab Chrome có thẻ **Tự giữ đăng nhập**: quản trị chọn chu kỳ Mỗi 6 / 12 / 24 giờ hoặc Tắt (mặc định
@@ -16,6 +16,25 @@ danh sách, theo mẫu bên dưới. Hàng chờ gộp tự đổi sang số k�
     trạng thái thêm số bài đang chờ đăng nhập lại. Bảng Test đăng nhập ghi rõ lượt nào là "tự kiểm định kỳ".
   - Trang Publishing: bài của tài khoản cần đăng nhập lại hiện **Chờ đăng nhập lại** (thay cho "Chờ tiện ích") kèm lời
     nhắn đăng nhập một lần trong Chrome rồi bấm Test, và nút mở trang Tài khoản; đăng nhập xong bài tự đăng.
+
+## 1.44.1 · 30/12/2026
+### Sửa lỗi
+- Hướng dẫn kết nối tài khoản nói đúng luật mới: đăng nhập tài khoản nào cũng được
+  - Hộp **Hướng dẫn kết nối** không còn bắt đăng nhập đúng username đã ghi. Kiểm tra xong, mục đó tự chuyển sang tài khoản
+    đang đăng nhập trong Chrome.
+  - Hộp nhập tài khoản từ file ghi rõ: nền tảng nào Chrome đang đăng nhập sẵn thì mục đó dùng luôn tài khoản đang đăng nhập.
+  - Cần backend 1.40.0 và tiện ích 1.21.0; triển khai backend trước.
+
+## 1.44.0 · 18/12/2026
+### Tính năng: nhận xét của admin dưới từng bài ở Content đợi duyệt
+- Mở một bài trong **Content đợi duyệt**: cuối bài (cả khi xem Nội dung lẫn Xem trước), trước các nút duyệt, có khung
+  **Nhận xét của admin**. Mỗi nhận xét ghi tên người viết và giờ viết, cũ ở trên, mới ở dưới.
+- Chỉ **ADMIN** thấy ô **Thêm nhận xét** (tối đa 2.000 ký tự, có đếm ký tự, Ctrl + Enter để gửi) và nút **Xoá**. Xoá phải
+  xác nhận. EDITOR, VIEWER chỉ đọc. Máy chủ cũng chặn người không phải ADMIN.
+- Đầu thẻ bài hiện chip "2 nhận xét", nên thấy bài có góp ý ngay cả khi bài đang thu gọn.
+- Trang tự làm mới 2 giây một lần nên nhận xét mới tự hiện. Bài đủ 100 nhận xét thì ô viết đổi thành lời nhắc xoá bớt.
+- Cần backend 1.39.0 (có migration). Backend cũ chưa có nhận xét: khung chỉ hiện "Chưa có nhận xét cho bài này", và
+  gửi nhận xét sẽ báo lỗi.
 
 ## 1.43.1 · 09/12/2026
 ### Sửa lỗi

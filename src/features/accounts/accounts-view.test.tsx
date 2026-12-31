@@ -184,7 +184,7 @@ describe("selected Chrome connections", () => {
     render(<AccountsView />);
     fireEvent.click(screen.getByRole("button", { name: "Hướng dẫn kết nối" }));
     const dialog = screen.getByRole("dialog", { name: "Kết nối Selected VPSTTT" });
-    expect(within(dialog).getByText(/Kiểm tra username và link hồ sơ/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Đăng nhập tài khoản khác cũng được/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Tôi đã đăng nhập · Kiểm tra" }));
     await waitFor(() => expect(mocks.queueExtensionLoginChecks).toHaveBeenCalledWith(["selected"], true));
     expect(mocks.testAccount).not.toHaveBeenCalled();

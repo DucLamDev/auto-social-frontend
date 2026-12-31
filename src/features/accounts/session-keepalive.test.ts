@@ -15,7 +15,7 @@ describe("session keep-alive texts", () => {
   it("says a due visit waits for Chrome to be free, and gives a later one as a distance", () => {
     expect(keepAliveWhen(at(-30), now)).toBe("khi Chrome rảnh");
     expect(keepAliveWhen(at(1), now)).toBe("khi Chrome rảnh");
-    expect(keepAliveWhen(at(180), now)).toMatch(/nữa$/);
+    expect(keepAliveWhen(at(180), now)).toBe("khoảng 3 giờ nữa");
     // Nothing planned: a check is queued or running, or the keep-alive is off.
     expect(keepAliveWhen(null, now)).toBeNull();
     expect(keepAliveWhen("not a date", now)).toBeNull();

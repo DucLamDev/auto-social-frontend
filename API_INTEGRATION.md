@@ -92,7 +92,7 @@ latest attempt has `extensionQueued` map to `needsAction.kind` `EXTENSION_PENDIN
 `EXTENSION_ACTION` (`lastErrorCode` `EXTENSION_*`); the latter offers **Đã đăng** and
 `POST /extension/jobs/:id/requeue`. The extension itself talks only to `/extension/agent/*` with its device token.
 
-**Tự giữ đăng nhập** (backend 1.39.0): `SessionKeepAliveCard` on the Chrome tab reads `GET /extension/session-keepalive`
+**Tự giữ đăng nhập** (backend 1.41.0): `SessionKeepAliveCard` on the Chrome tab reads `GET /extension/session-keepalive`
 (`{ intervalHours, options, updatedAt }`) and, for ADMIN, saves a new interval at once with
 `PUT /extension/session-keepalive` `{ intervalHours: 0 | 6 | 12 | 24 }` (0 = off); other roles see it read-only.
 `GET /extension/login-checks` rows carry `keepAlive` `{ nextAt, verifyOnly, failing, heldPosts }` (null for accounts it

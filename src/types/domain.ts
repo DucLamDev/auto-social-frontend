@@ -62,7 +62,11 @@ export interface ContentVariant { id: string; contentId: string; platform: strin
   /** True when `aiApproval` was given for the current text; false once the post changed after it. */
   aiApprovalCurrent?: boolean;
   /** Company footer the system prints last when the post is published (backend 1.38.0+); null or absent when it gets none. */
-  footer?: string | null; }
+  footer?: string | null;
+  /** Admin review notes under the post, oldest first (backend 1.39.0+); absent on older backends. */
+  comments?: VariantComment[]; }
+/** One admin note under a post in "Content đợi duyệt"; `author` is null once that account was deleted. */
+export interface VariantComment { id: string; body: string; createdAt: string; author: { id: string; displayName: string } | null }
 export interface MediaAsset { id: string; contentId?: string | null; variantId?: string | null; type: "IMAGE" | "VIDEO" | "DOCUMENT"; storageKey: string; publicUrl?: string | null; mimeType: string; sizeBytes: number; altText?: string | null; generated?: boolean; createdAt: string; }
 /** Why the last AI run failed (backend 1.23.2): cause, the platform being written, the AI provider. */
 export interface AutomationErrorDetail { code: string; message: string; platform?: string; platformName?: string; provider?: string; at?: string }
@@ -85,7 +89,7 @@ export type PublishNeedsAction = {
   outdatedExtension?: { deviceName: string; engine: string };
   /**
    * EXTENSION_PENDING, still waiting: the account has to sign in again first, so Chrome is not given the post; it goes
-   * out by itself once a check signs in (session keep-alive, backend 1.39.0). `message`: the last sign-in check's result.
+   * out by itself once a check signs in (session keep-alive, backend 1.41.0). `message`: the last sign-in check's result.
    */
   sessionHold?: { message?: string; checkedAt?: string };
   externalPostId?: string;

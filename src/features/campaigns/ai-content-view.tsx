@@ -22,6 +22,7 @@ import { ApprovalChip, ApprovalNotice, canRequestApproval, RequestApprovalButton
 import { aiScore, approvalGate, imagePending, isAutomationAccountEligible, normalizeMinScore, readApproveMinScore, reviewOutcomeWarning, saveApproveMinScore } from "./campaign-utils";
 import { ReviewAdvice } from "./review-advice";
 import { isRewriting, VariantRewritePanel } from "./variant-rewrite-panel";
+import { CommentCount, VariantComments } from "./variant-comments";
 import { VariantImagePanel } from "./variant-image-panel";
 import { useSlow, VariantPreviewCard } from "./variant-preview-card";
 import { ContentStatusBar, contentStatusOf, type ContentStatusFilter } from "./content-status-bar";
@@ -367,6 +368,7 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
           </div>
           {score !== null && <span title={roles.data ? `Chấm bởi ${roles.data.reviewer.label}` : undefined} className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", variant.recommended === false ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700")}>AI chấm {score}/10</span>}
           <ApprovalChip variant={variant} approvalEnabled={approvalEnabled} />
+          <CommentCount variant={variant} />
           <Badge value={perPost && waiting(variant) ? "WAITING_REVIEW" : variant.status} />
           {!folded && <div role="tablist" aria-label={`Cách xem bài ${variant.platform}`} className="inline-flex rounded-lg border border-border bg-white p-0.5">
             {([["content", "Nội dung", FileText], ["preview", "Xem trước", Eye]] as const).map(([value, label, Icon]) => <button key={value} type="button" role="tab" aria-selected={view === value}
@@ -399,6 +401,8 @@ function ReviewContent({ campaign, accounts }: { campaign: Campaign; accounts: P
             {!!variant.hashtags?.length && <p className="break-words text-sm text-muted">{variant.hashtags.map((tag) => `#${tag.replace(/^#/, "")}`).join(" ")}</p>}
             {variant.cta && <p className="text-sm text-muted">{variant.cta}</p>}
           </>}
+          {/* The admin's notes close the post, in both views, before its decision buttons. */}
+          <VariantComments variant={variant} />
         </div>}
         {/* The decision for this post sits at its end, named after its platform, apart from the whole-run bar. */}
         {/* Phones: the two lighter choices side by side, "Duyệt & đăng" across the full width under them. */}
